@@ -11,7 +11,7 @@ Feito com Next.js 16 (App Router, Server Actions), TypeScript, Tailwind CSS 4, L
 - **Produto**: detalhes editáveis, modelos (marca + modelo) com os links de cada um, menor preço em destaque, opção escolhida (★), abrir o link na loja, registro de compra (valor pago e data).
 - **Leitura de link**: ao colar uma URL, o servidor lê a página e sugere loja, marca, modelo e preço (Schema.org `Product`, meta tags ou título). Lojas que bloqueiam leitura automática caem para "só a loja".
 - **Ambientes**: progresso e valores por ambiente, criar/editar/excluir ambientes e subcategorias, e marcar um ambiente como fora do escopo (não entra nos indicadores).
-- **Login** por link mágico (Supabase Auth). A primeira conta que entra vira dona da casa AP907; as tabelas usam RLS por membro da casa.
+- **Acesso por senha única** (PIN de 4 dígitos). O servidor confere o PIN e entra na conta da casa no Supabase Auth; a sessão fica salva no aparelho (cookies de 400 dias), então o PIN só é pedido de novo depois de sair. 10 erros em 15 minutos bloqueiam novas tentativas. As tabelas usam RLS por membro da casa.
 
 ## Regras dos indicadores
 
@@ -41,11 +41,11 @@ Copie `.env.example` para `.env.local`:
 |---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | URL do projeto Supabase |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Chave pública (publishable). Segura no navegador por causa da RLS |
-| `NEXT_PUBLIC_SITE_URL` | Endereço do app, usado no link mágico (ex.: `https://ap907.vercel.app`) |
+| `APP_PIN` | Senha de acesso (só no servidor) |
+| `APP_ACCOUNT_EMAIL` | E-mail da conta da casa no Supabase Auth (só no servidor) |
+| `APP_ACCOUNT_PASSWORD` | Senha longa e aleatória dessa conta (só no servidor, marcar como *sensitive* na Vercel) |
 
-Nenhuma chave secreta (service role) é usada.
-
-No Supabase, em **Authentication → URL Configuration**, coloque o endereço do app em **Site URL** e adicione `https://SEU-DOMINIO/auth/callback` (e `http://localhost:3000/auth/callback` para uso local) em **Redirect URLs**.
+Nenhuma chave secreta (service role) é usada. A conta da casa é membro (`owner`) da casa AP907 em `home_members`.
 
 ## Deploy
 
@@ -63,8 +63,8 @@ npm run dev                  # http://localhost:3000
 
 ```bash
 npm test                     # unitários (leitura de links e indicadores)
-# ponta a ponta: precisa de um usuário de teste com senha no Supabase
-E2E_EMAIL=... E2E_PASSWORD=... npx playwright test
+# ponta a ponta: usa a conta da casa (APP_ACCOUNT_EMAIL/APP_ACCOUNT_PASSWORD do .env.local)
+npx playwright test
 ```
 
 Os testes de ponta a ponta criam itens marcados `[TESTE]` e apagam tudo no fim e no começo de cada execução.

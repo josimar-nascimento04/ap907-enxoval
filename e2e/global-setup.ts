@@ -1,11 +1,11 @@
 import { createServerClient } from "@supabase/ssr";
 import fs from "node:fs";
 
-/** Entra com o usuário de teste (e-mail/senha via env) e grava os cookies de sessão para o Playwright. */
+/** Entra com a conta da casa (via env) e grava os cookies de sessão para o Playwright. */
 export default async function globalSetup() {
-  const email = process.env.E2E_EMAIL;
-  const password = process.env.E2E_PASSWORD;
-  if (!email || !password) throw new Error("Defina E2E_EMAIL e E2E_PASSWORD para os testes de ponta a ponta.");
+  const email = process.env.APP_ACCOUNT_EMAIL;
+  const password = process.env.APP_ACCOUNT_PASSWORD;
+  if (!email || !password) throw new Error("Defina APP_ACCOUNT_EMAIL e APP_ACCOUNT_PASSWORD para os testes de ponta a ponta.");
   const jar = new Map<string, string>();
   const supabase = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, {
     cookies: {
