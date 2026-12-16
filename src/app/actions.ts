@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getContext } from "@/lib/data";
 import { parseProductHtml, storeFromUrl, type LinkInfo } from "@/lib/link-parser";
 import { fetchPublicPage } from "@/lib/safe-fetch";
-import type { ActionResult, ProductStatus } from "@/lib/types";
+import type { ActionResult, ProductPriority, ProductStatus } from "@/lib/types";
 
 const statusEnum = z.enum(["nao_iniciado", "em_analise", "aguardando", "comprado", "nao_comprar"]);
 const priorityEnum = z.enum(["alta", "media", "baixa"]);
@@ -119,6 +119,53 @@ export async function setProductStatus(
     if (error) throw new Error(error.message);
     refresh();
     return { ok: true };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+export async function setProductPriority(id: string, priority: ProductPriority): Promise<ActionResult> {
+  try {
+    const { supabase, homeId } = await ctx();
+    const { error } = await supabase
+      .from("products")
+      .update({ priority: priorityEnum.parse(priority) })
+      .eq("id", uuid.parse(id))
+      .eq("home_id", homeId);
+    if (error) throw new Error(error.message);
+    refresh();
+    return { ok: true };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/** Muda prioridade ou status de vários produtos de uma vez. */
+export async function bulkUpdateProducts(
+  ids: string[],
+  change: { priority?: ProductPriority; status?: ProductStatus },
+): Promise<ActionResult<{ count: number }>> {
+  try {
+    const { supabase, homeId } = await ctx();
+    const list = z.array(uuid).min(1, "Selecione ao menos um produto").max(500).parse(ids);
+    const patch: Record<string, unknown> = {};
+    if (change.priority) patch.priority = priorityEnum.parse(change.priority);
+    const s = change.status ? statusEnum.parse(change.status) : null;
+    if (s) {
+      patch.status = s;
+      if (s === "comprado") patch.purchased_at = new Date().toLocaleDateString("en-CA", { timeZone: "America/Fortaleza" });
+      else {
+        patch.purchased_price = null;
+        patch.purchased_at = null;
+      }
+    }
+    if (!Object.keys(patch).length) throw new Error("Nada para alterar");
+    let q = supabase.from("products").update(patch, { count: "exact" }).in("id", list).eq("home_id", homeId);
+    if (s) q = q.neq("status", s);
+    const { error, count } = await q;
+    if (error) throw new Error(error.message);
+    refresh();
+    return { ok: true, data: { count: count ?? list.length } };
   } catch (e) {
     return fail(e);
   }

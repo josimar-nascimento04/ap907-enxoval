@@ -44,14 +44,14 @@ export function CategoriesView({ categories, stats }: { categories: CategoryWith
         {categories.map((c) => {
           const s = stats[c.id];
           return (
-            <article key={c.id} className={cn("rounded-card bg-white p-4 shadow-soft ring-1 ring-sand-100 sm:p-5", !c.in_scope && "opacity-75")}>
+            <article key={c.id} className={cn("rounded-[20px] bg-white p-4 shadow-soft ring-1 ring-sand-100 sm:p-5", !c.in_scope && "opacity-75")}>
               <div className="flex items-start gap-3">
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-sand-50 text-ink">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-blush text-rose-600 ring-1 ring-inset ring-rose-100">
                   <CategoryIcon name={c.icon} className="h-5 w-5" />
                 </span>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
-                    <h2 className="min-w-0 truncate text-[17px] font-semibold">{c.name}</h2>
+                    <h2 className="min-w-0 truncate text-[17px] font-bold text-ink">{c.name}</h2>
                     {!c.in_scope ? (
                       <span className="shrink-0 rounded-full bg-sand-100 px-2 py-0.5 text-[11px] font-medium text-warm-600">fora do escopo</span>
                     ) : null}
@@ -76,17 +76,21 @@ export function CategoriesView({ categories, stats }: { categories: CategoryWith
               </dl>
               <div className="mt-4 flex flex-wrap gap-1.5">
                 {c.subcategories.map((sub) => (
-                  <span key={sub.id} className="rounded-full bg-sand-50 px-2.5 py-1 text-[12px] text-warm-600">
+                  <Link
+                    key={sub.id}
+                    href={`/lista?ambiente=${c.id}&sub=${sub.id}`}
+                    className="rounded-full bg-white px-2.5 py-1 text-[12px] font-semibold text-rose-700 ring-1 ring-rose-100 transition-colors hover:bg-rose-50"
+                  >
                     {sub.name}
-                  </span>
+                  </Link>
                 ))}
               </div>
               <Link
                 href={`/lista?ambiente=${c.id}`}
-                className="mt-4 flex items-center justify-between rounded-xl bg-sand-50 px-3.5 py-2.5 text-[13.5px] font-medium text-ink transition-colors hover:bg-sand-100"
+                className="mt-4 flex items-center justify-between rounded-xl bg-rose-50 px-3.5 py-2.5 text-[13.5px] font-semibold text-rose-700 transition-colors hover:bg-rose-100"
               >
                 Ver itens
-                <ChevronRight className="h-4 w-4 text-warm-400" />
+                <ChevronRight className="h-4 w-4 text-rose-400" />
               </Link>
             </article>
           );
@@ -177,7 +181,7 @@ function CategorySheetInner({ open, category, onClose, productCount }: CategoryS
                 aria-pressed={icon === i}
                 className={cn(
                   "flex h-11 w-11 items-center justify-center rounded-xl ring-1 transition-colors",
-                  icon === i ? "bg-ink text-paper ring-ink" : "bg-white text-warm-600 ring-sand-200 hover:bg-sand-50",
+                  icon === i ? "bg-romance text-white ring-rose-600 shadow-glow" : "bg-white text-warm-600 ring-sand-200 hover:bg-sand-50",
                 )}
               >
                 <CategoryIcon name={i} className="h-5 w-5" />
@@ -191,7 +195,7 @@ function CategorySheetInner({ open, category, onClose, productCount }: CategoryS
             <span className="block text-[12.5px] text-warm-500">Desligado, os itens não entram nos indicadores do início.</span>
           </span>
           <input type="checkbox" checked={inScope} onChange={(e) => setInScope(e.target.checked)} className="peer sr-only" />
-          <span className="relative mt-0.5 h-6 w-10 shrink-0 rounded-full bg-sand-200 transition-colors peer-checked:bg-ink after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:after:translate-x-4" />
+          <span className="relative mt-0.5 h-6 w-10 shrink-0 rounded-full bg-sand-200 transition-colors peer-checked:bg-rose-500 after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:after:translate-x-4" />
         </label>
 
         {category ? (

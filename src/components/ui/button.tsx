@@ -2,13 +2,14 @@ import { forwardRef, type ButtonHTMLAttributes } from "react";
 import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/cn";
 
-type Variant = "primary" | "secondary" | "ghost" | "danger";
+type Variant = "primary" | "dark" | "secondary" | "ghost" | "danger";
 type Size = "sm" | "md" | "lg" | "icon";
 
 const variants: Record<Variant, string> = {
-  primary: "bg-ink text-paper hover:bg-ink-soft shadow-soft",
-  secondary: "bg-white text-ink ring-1 ring-sand-200 hover:bg-sand-50",
-  ghost: "text-warm-600 hover:bg-sand-100 hover:text-ink",
+  primary: "bg-romance text-white shadow-glow hover:brightness-110",
+  dark: "bg-ink text-paper hover:bg-ink-soft shadow-soft",
+  secondary: "bg-white text-ink ring-1 ring-sand-200 shadow-soft hover:bg-rose-50",
+  ghost: "text-warm-600 hover:bg-rose-50 hover:text-rose-700",
   danger: "bg-white text-[#a0483c] ring-1 ring-[#ecd2cd] hover:bg-[#fbf1ef]",
 };
 const sizes: Record<Size, string> = {

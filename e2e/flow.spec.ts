@@ -58,7 +58,7 @@ test.describe.serial("fluxo completo", () => {
     await expect(page.getByText("Philips Walita RI9252")).toBeVisible();
 
     await expect(page.getByText("Menor preço", { exact: true }).locator("..")).toContainText("399,00");
-    await expect(page.getByText("menor", { exact: true })).toHaveCount(1);
+    await expect(page.getByText("menor preço", { exact: true })).toHaveCount(1);
 
     // Favorita define o estimado
     await page.getByRole("listitem").filter({ hasText: "Magalu" }).getByRole("button", { name: "Marcar como escolhida" }).click();
@@ -81,6 +81,7 @@ test.describe.serial("fluxo completo", () => {
   test("edição, status comprado e indicadores", async ({ page }) => {
     await page.goto("/");
     const before = await page.getByText("Investido", { exact: true }).first().locator("..").textContent();
+    const boughtBefore = Number((await page.getByText(/de \d+ itens comprados/).textContent())!.match(/^(\d+)/)![1]);
 
     await page.goto("/lista?q=" + encodeURIComponent(NAME));
     await page.getByRole("link", { name: new RegExp(NAME.replace(/[[\]]/g, "\\$&")) }).click();
@@ -88,24 +89,24 @@ test.describe.serial("fluxo completo", () => {
     await page.getByRole("button", { name: "Salvar alterações" }).click();
     await expect(page.getByText("Alterações salvas")).toBeVisible();
 
-    await page.getByRole("button", { name: /Status: Não iniciado/ }).click();
-    await expect(page.getByRole("dialog")).toBeVisible();
-    await page.getByRole("dialog").getByRole("button", { name: /Comprado/ }).click();
-    await expect(page.getByRole("dialog").getByLabel(/^Valor pago/)).toHaveValue("429,00");
-    await page.getByRole("dialog").getByLabel(/^Valor pago/).fill("410,00");
-    await page.getByRole("dialog").getByRole("button", { name: "Marcar como comprado" }).click();
-    await expect(page.getByRole("button", { name: /Status: Comprado/ })).toBeVisible();
+    // Status fica no fim da tela; ao marcar comprado, volta para a lista
+    const etapa = page.locator("#etapa");
+    await etapa.getByRole("button", { name: /Comprado/ }).click();
+    await expect(etapa.getByLabel(/^Valor pago/)).toHaveValue("429,00");
+    await etapa.getByLabel(/^Valor pago/).fill("410,00");
+    await etapa.getByRole("button", { name: "Marcar como comprado" }).click();
     await expect(page.getByText(`${NAME}: comprado`)).toBeVisible();
-    await page.reload();
+    await page.waitForURL(/\/lista/);
+    await expect(page.getByRole("button", { name: /Status: Comprado/ })).toBeVisible();
+    await page.getByRole("link", { name: new RegExp(NAME.replace(/[[\]]/g, "\\$&")) }).click();
     await expect(page.getByText("Pago", { exact: true }).first().locator("..")).toContainText("410,00");
     await expect(page.getByLabel("Comentários")).toHaveValue("Cesto de 5 L ou mais");
 
     await page.goto("/");
-    await expect(page.getByText(/^1 de \d+ itens comprados/)).toBeVisible();
+    await expect(page.getByText(new RegExp(`^${boughtBefore + 1} de \\d+ itens comprados`))).toBeVisible();
     await expect(page.getByText("Últimas compras").locator("../..")).toContainText(NAME);
     const after = await page.getByText("Investido", { exact: true }).first().locator("..").textContent();
     expect(after).not.toEqual(before);
-    expect(after).toContain("410");
   });
 
   test("troca rápida de status na lista e filtros", async ({ page }) => {
@@ -119,6 +120,32 @@ test.describe.serial("fluxo completo", () => {
     await expect(page.getByText(NAME)).toBeVisible();
     await page.goto("/lista?compra=comprados");
     await expect(page.getByText(NAME)).toHaveCount(0);
+  });
+
+  test("prioridade direto no card, subcategorias e seleção em massa", async ({ page }) => {
+    await page.goto("/lista?q=" + encodeURIComponent(NAME));
+    await page.getByRole("button", { name: /Prioridade: Alta/ }).click();
+    await page.getByRole("dialog").getByRole("button", { name: /Baixa/ }).click();
+    await expect(page.getByText(`${NAME}: prioridade baixa`)).toBeVisible();
+    await expect(page.getByRole("button", { name: /Prioridade: Baixa/ })).toBeVisible();
+
+    // Subcategoria aparece como filtro dentro do ambiente
+    await page.goto("/lista");
+    await page.getByRole("button", { name: "Cozinha" }).click();
+    await page.getByLabel("Subcategorias").getByRole("button", { name: /Eletroportáteis/ }).click();
+    await expect(page).toHaveURL(/sub=/);
+    await expect(page.getByText(NAME)).toBeVisible();
+    await expect(page.getByText("Geladeira", { exact: true })).toHaveCount(0);
+
+    // Seleção em massa
+    await page.goto("/lista?q=" + encodeURIComponent(NAME));
+    await page.getByRole("button", { name: "Selecionar", exact: true }).click();
+    await page.getByRole("button", { name: `Selecionar ${NAME}` }).click();
+    await expect(page.getByText("1 selecionado")).toBeVisible();
+    await page.getByRole("button", { name: "Mudar prioridade" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: /Média/ }).click();
+    await expect(page.getByText("1 item: prioridade média")).toBeVisible();
+    await expect(page.getByRole("button", { name: /Prioridade: Média/ })).toBeVisible();
   });
 
   test("ambientes: criar fora do escopo, subcategoria e excluir", async ({ page }) => {

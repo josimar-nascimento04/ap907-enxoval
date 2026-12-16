@@ -48,10 +48,10 @@ export function LoginForm() {
               <div
                 key={i}
                 className={`flex h-14 items-center justify-center rounded-2xl bg-white ring-1 transition-shadow ${
-                  i === pin.length ? "ring-2 ring-ink/70" : "ring-sand-200"
+                  i === pin.length ? "ring-2 ring-rose-400" : "ring-sand-200"
                 }`}
               >
-                {i < pin.length ? <span className="h-2.5 w-2.5 rounded-full bg-ink" /> : null}
+                {i < pin.length ? <span className="h-3 w-3 rounded-full bg-romance" /> : null}
               </div>
             ))}
           </div>

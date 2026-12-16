@@ -51,7 +51,7 @@ export function Sheet({
       aria-modal="true"
       onClick={(e) => e.stopPropagation()}
     >
-      <div className="absolute inset-0 animate-fade-in bg-ink/25 backdrop-blur-[2px]" onClick={onClose} />
+      <div className="absolute inset-0 animate-fade-in bg-wine/35 backdrop-blur-[3px]" onClick={onClose} />
       <div
         ref={panel}
         className={cn(
@@ -61,7 +61,7 @@ export function Sheet({
           size === "lg" && "sm:max-w-2xl",
         )}
       >
-        <div className="mx-auto mt-2.5 h-1 w-10 rounded-full bg-sand-200 sm:hidden" />
+        <div className="mx-auto mt-2.5 h-1 w-10 rounded-full bg-rose-200 sm:hidden" />
         {(title || description) && (
           <div className="flex items-start justify-between gap-4 px-5 pb-2 pt-4 sm:px-6 sm:pt-6">
             <div>

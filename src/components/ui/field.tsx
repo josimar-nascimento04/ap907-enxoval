@@ -3,7 +3,7 @@ import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/cn";
 
 const base =
-  "w-full rounded-xl bg-white px-3.5 text-[15px] text-ink ring-1 ring-sand-200 placeholder:text-warm-400 transition-shadow focus:outline-none focus:ring-2 focus:ring-ink/70";
+  "w-full rounded-xl bg-white px-3.5 text-[15px] text-ink ring-1 ring-sand-200 placeholder:text-warm-400 transition-shadow focus:outline-none focus:ring-2 focus:ring-rose-400";
 
 export function Label({ children, htmlFor, hint }: { children: ReactNode; htmlFor?: string; hint?: string }) {
   return (

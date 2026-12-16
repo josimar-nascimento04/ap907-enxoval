@@ -7,12 +7,12 @@ export function StatusBadge({ status, className }: { status: ProductStatus; clas
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[12px] font-medium ring-1 ring-inset",
+        "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[12px] font-semibold ring-1 ring-inset",
         m.chip,
         className,
       )}
     >
-      <span className={cn("h-1.5 w-1.5 rounded-full", m.dot)} />
+      <span className={cn("h-2 w-2 rounded-full", m.dot)} />
       {m.label}
     </span>
   );

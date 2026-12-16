@@ -1,23 +1,39 @@
 @import "tailwindcss";
 
 @theme {
-  --color-paper: #faf8f5;
-  --color-sand-50: #f6f2ec;
-  --color-sand-100: #efe8dd;
-  --color-sand-200: #e4d9c9;
-  --color-beige: #d8cab5;
-  --color-warm-400: #b3aca3;
-  --color-warm-500: #8c847b;
-  --color-warm-600: #6b645c;
-  --color-ink: #2a2927;
-  --color-ink-soft: #3d3b38;
+  /* Base creme com toque rosé: casa, enxoval, aconchego */
+  --color-paper: #fbf5f0;
+  --color-sand-50: #f8eee8;
+  --color-sand-100: #f1e2d9;
+  --color-sand-200: #e7d0c4;
+  --color-beige: #dbc1b1;
+  --color-warm-400: #a08880;
+  --color-warm-500: #7a615b;
+  --color-warm-600: #5a443f;
+  --color-ink: #2b191d;
+  --color-ink-soft: #452a30;
+
+  /* Rosé / terracota (cor principal) */
+  --color-rose-50: #fdf1ee;
+  --color-rose-100: #f9dfd9;
+  --color-rose-200: #f1c0b7;
+  --color-rose-300: #e6a094;
+  --color-rose-400: #d8817a;
+  --color-rose-500: #c3625f;
+  --color-rose-600: #a84b55;
+  --color-rose-700: #863948;
+  --color-wine: #4e2331;
+  --color-gold: #c4924e;
+  --color-gold-soft: #f7e9d2;
+  --color-sage: #5b9465;
 
   --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-fraunces), ui-serif, Georgia, serif;
 
   --radius-card: 1rem;
-  --shadow-soft: 0 1px 2px rgb(42 41 39 / 0.04), 0 4px 16px -6px rgb(42 41 39 / 0.08);
-  --shadow-lift: 0 2px 4px rgb(42 41 39 / 0.05), 0 12px 32px -12px rgb(42 41 39 / 0.18);
+  --shadow-soft: 0 1px 2px rgb(78 35 49 / 0.05), 0 6px 20px -8px rgb(78 35 49 / 0.14);
+  --shadow-lift: 0 2px 6px rgb(78 35 49 / 0.07), 0 18px 40px -14px rgb(78 35 49 / 0.28);
+  --shadow-glow: 0 8px 24px -8px rgb(168 75 85 / 0.55), 0 2px 6px rgb(168 75 85 / 0.25);
 
   --animate-sheet-up: sheet-up 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
   --animate-fade-in: fade-in 160ms ease-out;
@@ -42,19 +58,23 @@
     -webkit-tap-highlight-color: transparent;
   }
   body {
-    background: var(--color-paper);
+    background:
+      radial-gradient(1200px 520px at -10% -10%, rgb(241 192 183 / 0.35), transparent 60%),
+      radial-gradient(900px 480px at 110% -5%, rgb(247 233 210 / 0.6), transparent 60%),
+      var(--color-paper);
+    background-attachment: fixed;
     color: var(--color-ink);
     font-family: var(--font-sans);
     font-feature-settings: "ss01", "cv11";
   }
   ::selection {
-    background: var(--color-sand-200);
+    background: var(--color-rose-200);
   }
   input, select, textarea, button {
     font: inherit;
   }
   :focus-visible {
-    outline: 2px solid var(--color-ink);
+    outline: 2px solid var(--color-rose-500);
     outline-offset: 2px;
   }
 }
@@ -81,4 +101,27 @@
 @keyframes shimmer {
   from { background-position: 200% 0; }
   to { background-position: -200% 0; }
+}
+
+/* Degradês da marca */
+@utility bg-romance {
+  background-image: linear-gradient(135deg, var(--color-rose-400) 0%, var(--color-rose-600) 55%, var(--color-rose-700) 100%);
+}
+
+@utility bg-hero {
+  background-image:
+    radial-gradient(120% 90% at 100% 0%, rgb(216 129 122 / 0.55), transparent 55%),
+    radial-gradient(90% 80% at 0% 100%, rgb(196 146 78 / 0.28), transparent 60%),
+    linear-gradient(150deg, #5a2838 0%, #3a1c27 100%);
+}
+
+@utility bg-blush {
+  background-image: linear-gradient(135deg, var(--color-rose-50) 0%, var(--color-gold-soft) 100%);
+}
+
+@utility text-romance {
+  background-image: linear-gradient(120deg, var(--color-rose-600), var(--color-gold));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }

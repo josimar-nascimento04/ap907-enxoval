@@ -7,8 +7,8 @@ Feito com Next.js 16 (App Router, Server Actions), TypeScript, Tailwind CSS 4, L
 ## Funcionalidades
 
 - **Início**: progresso, contagem por status, valor total estimado, investido e falta investir, itens por status, gastos por ambiente, estimado × investido, prioritários pendentes, últimas compras e últimos cadastrados. Tudo calculado dos dados reais.
-- **Lista**: cards compactos, busca, filtros (ambiente, status, prioridade, comprados/não comprados) e ordenação (prioridade, preço, data, nome). O status muda direto no card. Filtros ficam na URL.
-- **Produto**: detalhes editáveis, modelos (marca + modelo) com os links de cada um, menor preço em destaque, opção escolhida (★), abrir o link na loja, registro de compra (valor pago e data).
+- **Lista**: cards com ícone de cada produto, busca, filtros (ambiente, subcategoria, status, prioridade, comprados/não comprados) e ordenação. Agrupa por ambiente ou por subcategoria. Status e prioridade mudam direto no card, e o modo **Selecionar** muda prioridade ou status de vários itens de uma vez (inclusive um grupo inteiro). Filtros ficam na URL.
+- **Produto**: o status da compra fica no fim da tela; ao marcar como comprado, o app volta para a lista. Detalhes editáveis, modelos (marca + modelo) com os links de cada um, menor preço em destaque, opção escolhida (★), abrir o link na loja, registro de compra (valor pago e data).
 - **Leitura de link**: ao colar uma URL, o servidor lê a página e sugere loja, marca, modelo e preço (Schema.org `Product`, meta tags ou título). Lojas que bloqueiam leitura automática caem para "só a loja".
 - **Ambientes**: progresso e valores por ambiente, criar/editar/excluir ambientes e subcategorias, e marcar um ambiente como fora do escopo (não entra nos indicadores).
 - **Acesso por senha única** (PIN de 4 dígitos). O servidor confere o PIN e entra na conta da casa no Supabase Auth; a sessão fica salva no aparelho (cookies de 400 dias), então o PIN só é pedido de novo depois de sair. 10 erros em 15 minutos bloqueiam novas tentativas. As tabelas usam RLS por membro da casa.
@@ -49,7 +49,7 @@ Nenhuma chave secreta (service role) é usada. A conta da casa é membro (`owner
 
 ## Deploy
 
-O projeto `ap907-enxoval` na Vercel (time PACE) está ligado a este repositório: cada push em `main` publica em produção, e outros branches geram prévias. As variáveis acima ficam em **Settings → Environment Variables** do projeto.
+O projeto `ap907-enxoval` na Vercel (time PACE) está ligado a este repositório e roda na região `gru1` (São Paulo, mesma região do banco; veja `vercel.json`): cada push em `main` publica em produção, e outros branches geram prévias. As variáveis acima ficam em **Settings → Environment Variables** do projeto.
 
 ## Rodar localmente
 

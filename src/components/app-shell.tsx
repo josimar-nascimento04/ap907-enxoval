@@ -3,22 +3,33 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
-import { LayoutGrid, ListChecks, LogOut, Plus, Shapes } from "lucide-react";
+import { Heart, LayoutGrid, ListChecks, LogOut, Plus, Shapes, ShoppingBag } from "lucide-react";
 import { signOut } from "@/app/actions";
 import type { CategoryWithSubs } from "@/lib/types";
 import { cn } from "@/lib/cn";
 import { QuickAddSheet } from "./quick-add";
 
-const NAV = [
-  { href: "/", label: "Início", icon: LayoutGrid },
-  { href: "/lista", label: "Lista", icon: ListChecks },
-  { href: "/categorias", label: "Ambientes", icon: Shapes },
+type NavItem = { href: string; label: string; icon: typeof Plus; key: string };
+
+const NAV: NavItem[] = [
+  { key: "inicio", href: "/", label: "Início", icon: LayoutGrid },
+  { key: "lista", href: "/lista", label: "Lista", icon: ListChecks },
+  { key: "ambientes", href: "/categorias", label: "Ambientes", icon: Shapes },
+  { key: "compras", href: "/lista?compra=comprados", label: "Compras", icon: ShoppingBag },
 ];
 
 const QuickAddCtx = createContext<(categoryId?: string | null) => void>(() => {});
 export const useQuickAdd = () => useContext(QuickAddCtx);
 
-export function AppShell({ children, categories, email }: { children: ReactNode; categories: CategoryWithSubs[]; email: string | null }) {
+export function BrandMark({ className }: { className?: string }) {
+  return (
+    <span className={cn("relative flex h-10 w-10 items-center justify-center rounded-[14px] bg-romance text-white shadow-glow", className)}>
+      <Heart className="h-[18px] w-[18px] fill-white/90" strokeWidth={0} />
+    </span>
+  );
+}
+
+export function AppShell({ children, categories }: { children: ReactNode; categories: CategoryWithSubs[] }) {
   const pathname = usePathname();
   const params = useSearchParams();
   const [open, setOpen] = useState(false);
@@ -32,69 +43,104 @@ export function AppShell({ children, categories, email }: { children: ReactNode;
     [pathname, params],
   );
 
-  const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href) || (href === "/lista" && pathname.startsWith("/produto")));
+  const bought = pathname === "/lista" && params.get("compra") === "comprados";
+  const isActive = (key: string) => {
+    switch (key) {
+      case "inicio":
+        return pathname === "/";
+      case "lista":
+        return (pathname === "/lista" && !bought) || pathname.startsWith("/produto");
+      case "ambientes":
+        return pathname.startsWith("/categorias");
+      case "compras":
+        return bought;
+    }
+    return false;
+  };
 
   return (
     <QuickAddCtx.Provider value={openQuickAdd}>
+      {/* Cabeçalho (celular) */}
+      <header className="sticky top-0 z-40 border-b border-rose-100/70 bg-paper/85 pt-[env(safe-area-inset-top)] backdrop-blur-xl md:hidden">
+        <div className="flex h-14 items-center justify-between px-4">
+          <Link href="/" className="flex items-center gap-2.5">
+            <BrandMark className="h-9 w-9 rounded-xl" />
+            <span className="leading-none">
+              <span className="block font-display text-[20px] tracking-tight text-ink">AP907</span>
+              <span className="mt-0.5 block text-[10.5px] font-semibold uppercase tracking-[0.16em] text-rose-600">Meu enxoval</span>
+            </span>
+          </Link>
+          <form action={signOut}>
+            <button className="flex h-10 w-10 items-center justify-center rounded-xl text-warm-500 transition-colors hover:bg-rose-50 hover:text-rose-700" aria-label="Sair">
+              <LogOut className="h-5 w-5" strokeWidth={1.7} />
+            </button>
+          </form>
+        </div>
+      </header>
+
       <div className="mx-auto flex min-h-dvh max-w-6xl">
         {/* Barra lateral (desktop) */}
-        <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-sand-100 px-4 py-8 md:flex">
-          <Link href="/" className="mb-10 px-3">
-            <span className="font-display text-[28px] leading-none tracking-tight">AP907</span>
-            <span className="mt-1 block text-[12px] uppercase tracking-[0.14em] text-warm-500">Meu enxoval</span>
+        <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col px-4 py-8 md:flex">
+          <Link href="/" className="mb-10 flex items-center gap-3 px-2">
+            <BrandMark />
+            <span>
+              <span className="block font-display text-[26px] leading-none tracking-tight">AP907</span>
+              <span className="mt-1 block text-[11px] font-semibold uppercase tracking-[0.16em] text-rose-600">Meu enxoval</span>
+            </span>
           </Link>
           <button
             onClick={() => openQuickAdd()}
-            className="mb-6 flex items-center justify-center gap-2 rounded-2xl bg-ink py-3 text-sm font-medium text-paper shadow-soft transition-transform hover:bg-ink-soft active:scale-[0.98]"
+            className="mb-6 flex items-center justify-center gap-2 rounded-2xl bg-romance py-3 text-sm font-semibold text-white shadow-glow transition-all hover:brightness-110 active:scale-[0.98]"
           >
-            <Plus className="h-4 w-4" /> Novo produto
+            <Plus className="h-4 w-4" strokeWidth={2.4} /> Novo produto
           </button>
           <nav className="space-y-1">
-            {NAV.map(({ href, label, icon: Icon }) => (
+            {NAV.map(({ key, href, label, icon: Icon }) => (
               <Link
-                key={href}
+                key={key}
                 href={href}
                 className={cn(
-                  "flex items-center gap-3 rounded-xl px-3 py-2.5 text-[14px] font-medium transition-colors",
-                  isActive(href) ? "bg-white text-ink shadow-soft ring-1 ring-sand-100" : "text-warm-500 hover:bg-sand-50 hover:text-ink",
+                  "flex items-center gap-3 rounded-xl px-3 py-2.5 text-[14px] font-semibold transition-colors",
+                  isActive(key) ? "bg-white text-rose-700 shadow-soft ring-1 ring-rose-100" : "text-warm-500 hover:bg-white/60 hover:text-ink",
                 )}
               >
-                <Icon className="h-[18px] w-[18px]" strokeWidth={1.7} />
+                <Icon className="h-[18px] w-[18px]" strokeWidth={1.8} />
                 {label}
               </Link>
             ))}
           </nav>
           <div className="mt-auto px-3">
-            {email ? <p className="mb-2 truncate text-[12px] text-warm-400">{email}</p> : null}
             <form action={signOut}>
-              <button className="flex items-center gap-2 text-[13px] text-warm-500 hover:text-ink">
+              <button className="flex items-center gap-2 text-[13px] font-medium text-warm-500 hover:text-rose-700">
                 <LogOut className="h-4 w-4" /> Sair
               </button>
             </form>
           </div>
         </aside>
 
-        <main className="min-w-0 flex-1 px-4 pb-32 pt-5 sm:px-6 md:px-10 md:pb-16 md:pt-10">{children}</main>
+        <main className="min-w-0 flex-1 px-4 pb-36 pt-5 sm:px-6 md:px-10 md:pb-16 md:pt-10">{children}</main>
       </div>
 
-      {/* Menu inferior (celular) */}
-      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-sand-100 bg-paper/90 pb-safe backdrop-blur-lg md:hidden">
-        <div className="mx-auto grid h-16 max-w-md grid-cols-4 items-center px-2">
-          {NAV.slice(0, 2).map(({ href, label, icon: Icon }) => (
-            <TabLink key={href} href={href} label={label} active={isActive(href)} Icon={Icon} />
-          ))}
-          <div className="flex justify-center">
-            <button
-              onClick={() => openQuickAdd()}
-              aria-label="Novo produto"
-              className="-mt-7 flex h-14 w-14 items-center justify-center rounded-full bg-ink text-paper shadow-lift ring-4 ring-paper transition-transform active:scale-90"
-            >
-              <Plus className="h-6 w-6" strokeWidth={2} />
-            </button>
+      {/* Menu inferior (celular): 2 abas, botão +, 2 abas — o + fica exatamente no centro */}
+      <nav className="fixed inset-x-0 bottom-0 z-40 md:hidden" aria-label="Navegação">
+        <div className="relative border-t border-rose-100/80 bg-paper/90 pb-safe shadow-[0_-8px_24px_-12px_rgb(78_35_49/0.18)] backdrop-blur-xl">
+          <div className="mx-auto grid h-16 max-w-md grid-cols-5 items-center">
+            {NAV.slice(0, 2).map((n) => (
+              <TabLink key={n.key} item={n} active={isActive(n.key)} />
+            ))}
+            <div className="flex h-full items-center justify-center">
+              <button
+                onClick={() => openQuickAdd()}
+                aria-label="Novo produto"
+                className="flex h-[52px] w-[52px] -translate-y-3 items-center justify-center rounded-full bg-romance text-white shadow-glow ring-[5px] ring-paper transition-transform active:scale-90"
+              >
+                <Plus className="h-6 w-6" strokeWidth={2.4} />
+              </button>
+            </div>
+            {NAV.slice(2).map((n) => (
+              <TabLink key={n.key} item={n} active={isActive(n.key)} />
+            ))}
           </div>
-          {NAV.slice(2).map(({ href, label, icon: Icon }) => (
-            <TabLink key={href} href={href} label={label} active={isActive(href)} Icon={Icon} />
-          ))}
         </div>
       </nav>
 
@@ -103,14 +149,21 @@ export function AppShell({ children, categories, email }: { children: ReactNode;
   );
 }
 
-function TabLink({ href, label, active, Icon }: { href: string; label: string; active: boolean; Icon: typeof Plus }) {
+function TabLink({ item, active }: { item: NavItem; active: boolean }) {
+  const Icon = item.icon;
   return (
     <Link
-      href={href}
-      className={cn("flex flex-col items-center gap-0.5 py-1 text-[11px] font-medium transition-colors", active ? "text-ink" : "text-warm-400")}
+      href={item.href}
+      aria-current={active ? "page" : undefined}
+      className={cn(
+        "flex h-full flex-col items-center justify-center gap-1 text-[11px] font-semibold transition-colors",
+        active ? "text-rose-600" : "text-warm-400",
+      )}
     >
-      <Icon className="h-[22px] w-[22px]" strokeWidth={active ? 2 : 1.6} />
-      {label}
+      <span className={cn("flex h-7 w-12 items-center justify-center rounded-full transition-colors", active && "bg-rose-50")}>
+        <Icon className="h-[21px] w-[21px]" strokeWidth={active ? 2.1 : 1.7} />
+      </span>
+      {item.label}
     </Link>
   );
 }

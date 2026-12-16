@@ -132,7 +132,7 @@ function QuickAddInner({ open, onClose, categories, defaultCategoryId }: QuickAd
                 }}
                 className={cn(
                   "flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-[13px] font-medium ring-1 transition-colors",
-                  c.id === categoryId ? "bg-ink text-paper ring-ink" : "bg-white text-warm-600 ring-sand-200 hover:bg-sand-50",
+                  c.id === categoryId ? "bg-romance text-white ring-rose-600 shadow-glow" : "bg-white text-warm-600 ring-sand-200 hover:bg-sand-50",
                 )}
               >
                 <CategoryIcon name={c.icon} className="h-4 w-4" />

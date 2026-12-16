@@ -9,7 +9,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   const categories = await getCategories();
   return (
     <Suspense>
-      <AppShell categories={categories} email={email}>
+      <AppShell categories={categories}>
         {children}
       </AppShell>
     </Suspense>

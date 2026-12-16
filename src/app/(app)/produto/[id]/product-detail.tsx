@@ -5,13 +5,16 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { ArrowLeft, ExternalLink, Pencil, Plus, Star, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { deleteModel, deleteOffer, deleteProduct, setFavoriteOffer, updateProduct } from "@/app/actions";
-import { PRIORITIES, PRIORITY_META } from "@/lib/constants";
-import type { CategoryWithSubs, ProductModel, ProductOffer, ProductOverview, ProductPriority } from "@/lib/types";
+import { deleteModel, deleteOffer, deleteProduct, setFavoriteOffer, setProductStatus, updateProduct } from "@/app/actions";
+import { PRIORITIES, PRIORITY_META, STATUS_META } from "@/lib/constants";
+import type { CategoryWithSubs, ProductModel, ProductOffer, ProductOverview, ProductPriority, ProductStatus } from "@/lib/types";
 import { lineEstimate } from "@/lib/metrics";
 import { hostname, money, parseMoney, shortDate } from "@/lib/format";
 import { cn } from "@/lib/cn";
-import { StatusPicker } from "@/components/status-picker";
+import { PurchaseForm, StatusOptions, type Purchase } from "@/components/status-picker";
+import { StatusBadge } from "@/components/status-badge";
+import { PriorityPicker } from "@/components/priority-picker";
+import { ProductIcon } from "@/components/product-icon";
 import { Button } from "@/components/ui/button";
 import { Card, SectionTitle } from "@/components/ui/card";
 import { ConfirmSheet } from "@/components/ui/confirm";
@@ -54,26 +57,29 @@ export function ProductDetail({ product: p, models, offers, categories }: Props)
         </Button>
       </div>
 
-      <header className="mb-6">
-        <p className="text-[12.5px] font-medium uppercase tracking-[0.12em] text-warm-500">
-          {p.category_name}
-          {p.subcategory_name ? ` · ${p.subcategory_name}` : ""}
-        </p>
-        <h1 className="mt-1 font-display text-[30px] leading-tight tracking-tight md:text-[38px]">
-          {p.name}
-          {p.quantity > 1 ? <span className="tabular ml-2 text-[22px] text-warm-400">×{p.quantity}</span> : null}
-        </h1>
-        <div className="mt-4 flex flex-wrap items-center gap-3">
-          <StatusPicker
-            productId={p.id}
-            productName={p.name}
-            status={p.status}
-            suggestedPrice={est}
-            purchasedPrice={p.purchased_price}
-            purchasedAt={p.purchased_at}
-            size="md"
-          />
-          <span className="text-[13px] text-warm-500">Prioridade {PRIORITY_META[p.priority].label.toLowerCase()}</span>
+      <header className="mb-6 flex items-start gap-4">
+        <ProductIcon
+          name={p.name}
+          subcategory={p.subcategory_name}
+          categoryIcon={categories.find((c) => c.id === p.category_id)?.icon ?? null}
+          size="lg"
+          className="mt-1 shadow-soft"
+        />
+        <div className="min-w-0">
+          <p className="text-[11.5px] font-bold uppercase tracking-[0.14em] text-rose-600">
+            {p.category_name}
+            {p.subcategory_name ? ` · ${p.subcategory_name}` : ""}
+          </p>
+          <h1 className="mt-1 font-display text-[28px] leading-tight tracking-tight text-ink md:text-[38px]">
+            {p.name}
+            {p.quantity > 1 ? <span className="tabular ml-2 text-[20px] text-rose-400">×{p.quantity}</span> : null}
+          </h1>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <a href="#etapa" className="rounded-full transition-transform active:scale-95" aria-label="Ir para o status da compra">
+              <StatusBadge status={p.status} className="px-3 py-1.5 text-[13px]" />
+            </a>
+            <PriorityPicker productId={p.id} productName={p.name} priority={p.priority} />
+          </div>
         </div>
       </header>
 
@@ -130,6 +136,8 @@ export function ProductDetail({ product: p, models, offers, categories }: Props)
 
       <DetailsForm key={p.updated_at} p={p} categories={categories} />
 
+      <StatusSection key={`${p.id}-${p.status}`} p={p} suggested={est} />
+
       <p className="mt-6 text-center text-[12px] text-warm-400">
         Cadastrado em {shortDate(p.created_at)} · atualizado em {shortDate(p.updated_at)}
       </p>
@@ -159,6 +167,64 @@ export function ProductDetail({ product: p, models, offers, categories }: Props)
   );
 }
 
+/** Última etapa da tela: depois de pesquisar e preencher, define o status. Ao comprar, volta para a lista. */
+function StatusSection({ p, suggested }: { p: ProductOverview; suggested: number | null }) {
+  const router = useRouter();
+  const [current, setCurrent] = useState<ProductStatus>(p.status);
+  const [step, setStep] = useState<"pick" | "purchase">("pick");
+  const [pending, start] = useTransition();
+
+  function back() {
+    if (window.history.length > 1) router.back();
+    else router.replace("/lista");
+  }
+
+  function commit(next: ProductStatus, purchase?: Purchase) {
+    const before = current;
+    setCurrent(next);
+    start(async () => {
+      const res = await setProductStatus(p.id, next, purchase);
+      if (!res.ok) {
+        setCurrent(before);
+        setStep("pick");
+        return void toast.error(res.error);
+      }
+      toast.success(`${p.name}: ${STATUS_META[next].label.toLowerCase()}`);
+      if (next === "comprado") back();
+    });
+  }
+
+  return (
+    <section id="etapa" className="mt-8 scroll-mt-20">
+      <SectionTitle>Status da compra</SectionTitle>
+      <Card className="bg-blush">
+        {step === "pick" ? (
+          <StatusOptions
+            compact
+            current={current}
+            onPick={(s) => {
+              if (s === "comprado") return setStep("purchase");
+              if (s !== current) commit(s);
+            }}
+          />
+        ) : (
+          <>
+            <p className="mb-2 text-[14px] font-semibold text-ink">Registrar compra</p>
+            <PurchaseForm
+              suggestedPrice={suggested}
+              initialPrice={p.purchased_price ?? suggested}
+              initialDate={p.purchased_at}
+              pending={pending}
+              onBack={() => setStep("pick")}
+              onSubmit={(x) => commit("comprado", x)}
+            />
+          </>
+        )}
+      </Card>
+    </section>
+  );
+}
+
 function sourceHint(p: ProductOverview) {
   if (p.estimated_price != null) return "estimativa manual";
   if (p.favorite_price != null) return "pela opção escolhida";
@@ -168,9 +234,9 @@ function sourceHint(p: ProductOverview) {
 
 function Stat({ label, value, hint, accent }: { label: string; value: string; hint?: string; accent?: boolean }) {
   return (
-    <div className="rounded-2xl bg-white p-3.5 shadow-soft ring-1 ring-sand-100 last:col-span-2 sm:last:col-span-1">
-      <p className="text-[12px] text-warm-500">{label}</p>
-      <p className={cn("tabular mt-0.5 font-display text-[22px] leading-tight", accent ? "text-[#4c6849]" : "text-ink")}>{value}</p>
+    <div className="rounded-[20px] bg-white p-3.5 shadow-soft ring-1 ring-sand-100 last:col-span-2 sm:last:col-span-1">
+      <p className="text-[12px] font-semibold text-warm-500">{label}</p>
+      <p className={cn("tabular mt-0.5 font-display text-[22px] leading-tight", accent ? "text-[#2d6838]" : "text-ink")}>{value}</p>
       {hint ? <p className="mt-0.5 truncate text-[11.5px] text-warm-400">{hint}</p> : null}
     </div>
   );
@@ -260,7 +326,7 @@ function OfferRow({ o, best, onEdit }: { o: ProductOffer; best: boolean; onEdit:
   const [pending, start] = useTransition();
   const [confirm, setConfirm] = useState(false);
   return (
-    <li className="flex items-center gap-2 px-2 py-2.5 sm:px-3">
+    <li className="flex items-center gap-1 px-1.5 py-2.5 sm:gap-2 sm:px-3">
       <button
         onClick={() => {
           const next = !fav;
@@ -278,16 +344,20 @@ function OfferRow({ o, best, onEdit }: { o: ProductOffer; best: boolean; onEdit:
         aria-label={fav ? "Desmarcar como escolhida" : "Marcar como escolhida"}
         className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-transform active:scale-90"
       >
-        <Star className={cn("h-[18px] w-[18px] transition-colors", fav ? "fill-[#c9a66b] text-[#c9a66b]" : "text-sand-200 hover:text-warm-400")} />
+        <Star className={cn("h-[18px] w-[18px] transition-colors", fav ? "fill-gold text-gold" : "text-sand-200 hover:text-gold")} />
       </button>
       <button onClick={onEdit} className="min-w-0 flex-1 text-left">
-        <p className="flex items-center gap-2 text-[14.5px] font-medium">
-          {o.store_name}
-          {best ? <span className="rounded-full bg-[#ebf1e9] px-1.5 py-0.5 text-[10.5px] font-semibold uppercase tracking-wide text-[#4c6849]">menor</span> : null}
-        </p>
-        <p className="truncate text-[12px] text-warm-400">{o.notes || hostname(o.product_url) || "sem link"}</p>
+        <span className="flex items-baseline justify-between gap-2">
+          <span className="min-w-0 truncate text-[14.5px] font-semibold text-ink">{o.store_name}</span>
+          <span className="tabular shrink-0 text-[15px] font-bold text-ink">{money(o.price)}</span>
+        </span>
+        <span className="mt-0.5 flex items-center gap-1.5">
+          {best ? (
+            <span className="shrink-0 rounded-full bg-[#e4f2e5] px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#2d6838]">menor preço</span>
+          ) : null}
+          <span className="min-w-0 truncate text-[12px] text-warm-400">{o.notes || hostname(o.product_url) || "sem link"}</span>
+        </span>
       </button>
-      <span className="tabular shrink-0 text-[15px] font-semibold">{money(o.price)}</span>
       {o.product_url ? (
         <a
           href={o.product_url}
@@ -299,7 +369,7 @@ function OfferRow({ o, best, onEdit }: { o: ProductOffer; best: boolean; onEdit:
           <ExternalLink className="h-4 w-4" />
         </a>
       ) : (
-        <span className="w-9" />
+        <span className="w-9 shrink-0" />
       )}
       <IconBtn label="Excluir link" onClick={() => setConfirm(true)}>
         <Trash2 className="h-4 w-4" />

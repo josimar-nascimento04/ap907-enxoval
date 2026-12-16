@@ -13,6 +13,82 @@ import { Button } from "./ui/button";
 import { Input, Label, MoneyInput } from "./ui/field";
 import { StatusBadge } from "./status-badge";
 
+export type Purchase = { price: number | null; date: string | null };
+
+export function StatusOptions({ current, onPick, compact }: { current: ProductStatus | null; onPick: (s: ProductStatus) => void; compact?: boolean }) {
+  return (
+    <ul className={cn("space-y-1.5", !compact && "pb-3 pt-1")}>
+      {STATUSES.map((s) => (
+        <li key={s}>
+          <button
+            type="button"
+            onClick={() => onPick(s)}
+            aria-pressed={s === current}
+            className={cn(
+              "flex w-full items-center gap-3 rounded-2xl px-3.5 py-3 text-left ring-1 transition-colors",
+              s === current ? "bg-white shadow-soft ring-rose-200" : "ring-transparent hover:bg-rose-50",
+            )}
+          >
+            <span className={cn("h-3 w-3 shrink-0 rounded-full", STATUS_META[s].dot)} />
+            <span className="flex-1">
+              <span className="block text-[15px] font-semibold text-ink">{STATUS_META[s].label}</span>
+              <span className="block text-[12.5px] text-warm-500">{STATUS_META[s].hint}</span>
+            </span>
+            {s === current ? <Check className="h-4 w-4 text-rose-600" /> : null}
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function PurchaseForm({
+  suggestedPrice,
+  initialPrice,
+  initialDate,
+  onBack,
+  onSubmit,
+  pending,
+}: {
+  suggestedPrice: number | null;
+  initialPrice: number | null;
+  initialDate: string | null;
+  onBack: () => void;
+  onSubmit: (p: Purchase) => void;
+  pending?: boolean;
+}) {
+  const [price, setPrice] = useState(initialPrice != null ? initialPrice.toFixed(2).replace(".", ",") : "");
+  const [date, setDate] = useState(initialDate ?? todayISO());
+  return (
+    <form
+      className="space-y-4 pb-3 pt-1"
+      onSubmit={(e) => {
+        e.preventDefault();
+        onSubmit({ price: parseMoney(price), date: date || null });
+      }}
+    >
+      <div>
+        <Label htmlFor="paid" hint={suggestedPrice != null ? `Estimado ${money(suggestedPrice)}` : undefined}>
+          Valor pago (total)
+        </Label>
+        <MoneyInput id="paid" value={price} onChange={(e) => setPrice(e.target.value)} data-autofocus />
+      </div>
+      <div>
+        <Label htmlFor="paid-at">Data da compra</Label>
+        <Input id="paid-at" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+      </div>
+      <div className="flex gap-2 pt-1">
+        <Button type="button" variant="secondary" className="flex-1" onClick={onBack}>
+          Voltar
+        </Button>
+        <Button type="submit" className="flex-1" loading={pending}>
+          Marcar como comprado
+        </Button>
+      </div>
+    </form>
+  );
+}
+
 type Props = {
   productId: string;
   productName: string;
@@ -29,8 +105,6 @@ export function StatusPicker({ productId, productName, status, suggestedPrice, p
   const [open, setOpen] = useState(false);
   const [current, setCurrent] = useState<ProductStatus>(status);
   const [step, setStep] = useState<"pick" | "purchase">("pick");
-  const [price, setPrice] = useState("");
-  const [date, setDate] = useState(todayISO());
   const [pending, start] = useTransition();
   const [prevStatus, setPrevStatus] = useState(status);
 
@@ -39,14 +113,7 @@ export function StatusPicker({ productId, productName, status, suggestedPrice, p
     setCurrent(status);
   }
 
-  function openPicker(e: React.MouseEvent) {
-    e.preventDefault();
-    e.stopPropagation();
-    setStep("pick");
-    setOpen(true);
-  }
-
-  function commit(next: ProductStatus, purchase?: { price: number | null; date: string | null }) {
+  function commit(next: ProductStatus, purchase?: Purchase) {
     const before = current;
     setCurrent(next);
     setOpen(false);
@@ -62,13 +129,7 @@ export function StatusPicker({ productId, productName, status, suggestedPrice, p
   }
 
   function choose(next: ProductStatus) {
-    if (next === "comprado") {
-      const p = purchasedPrice ?? suggestedPrice;
-      setPrice(p != null ? p.toFixed(2).replace(".", ",") : "");
-      setDate(purchasedAt ?? todayISO());
-      setStep("purchase");
-      return;
-    }
+    if (next === "comprado") return setStep("purchase");
     if (next === current) return setOpen(false);
     commit(next);
   }
@@ -77,7 +138,12 @@ export function StatusPicker({ productId, productName, status, suggestedPrice, p
     <>
       <button
         type="button"
-        onClick={openPicker}
+        onClick={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          setStep("pick");
+          setOpen(true);
+        }}
         className={cn("rounded-full transition-transform active:scale-95", pending && "opacity-60", className)}
         aria-label={`Status: ${STATUS_META[current].label}. Alterar`}
       >
@@ -91,53 +157,15 @@ export function StatusPicker({ productId, productName, status, suggestedPrice, p
         size="sm"
       >
         {step === "pick" ? (
-          <ul className="space-y-1.5 pb-3 pt-1">
-            {STATUSES.map((s) => (
-              <li key={s}>
-                <button
-                  onClick={() => choose(s)}
-                  className={cn(
-                    "flex w-full items-center gap-3 rounded-2xl px-3.5 py-3 text-left transition-colors hover:bg-sand-50",
-                    s === current && "bg-white ring-1 ring-sand-200",
-                  )}
-                >
-                  <span className={cn("h-2.5 w-2.5 rounded-full", STATUS_META[s].dot)} />
-                  <span className="flex-1">
-                    <span className="block text-[15px] font-medium text-ink">{STATUS_META[s].label}</span>
-                    <span className="block text-[12.5px] text-warm-500">{STATUS_META[s].hint}</span>
-                  </span>
-                  {s === current ? <Check className="h-4 w-4 text-ink" /> : null}
-                </button>
-              </li>
-            ))}
-          </ul>
+          <StatusOptions current={current} onPick={choose} />
         ) : (
-          <form
-            className="space-y-4 pb-3 pt-1"
-            onSubmit={(e) => {
-              e.preventDefault();
-              commit("comprado", { price: parseMoney(price), date: date || null });
-            }}
-          >
-            <div>
-              <Label htmlFor="paid" hint={suggestedPrice != null ? `Estimado ${money(suggestedPrice)}` : undefined}>
-                Valor pago (total)
-              </Label>
-              <MoneyInput id="paid" value={price} onChange={(e) => setPrice(e.target.value)} data-autofocus />
-            </div>
-            <div>
-              <Label htmlFor="paid-at">Data da compra</Label>
-              <Input id="paid-at" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-            </div>
-            <div className="flex gap-2 pt-1">
-              <Button type="button" variant="secondary" className="flex-1" onClick={() => setStep("pick")}>
-                Voltar
-              </Button>
-              <Button type="submit" className="flex-1">
-                Marcar como comprado
-              </Button>
-            </div>
-          </form>
+          <PurchaseForm
+            suggestedPrice={suggestedPrice}
+            initialPrice={purchasedPrice ?? suggestedPrice}
+            initialDate={purchasedAt ?? null}
+            onBack={() => setStep("pick")}
+            onSubmit={(p) => commit("comprado", p)}
+          />
         )}
       </Sheet>
     </>
