@@ -1,0 +1,155 @@
+import { expect, test } from "@playwright/test";
+
+const NAME = `[TESTE] Air fryer ${Date.now()}`;
+
+
+test.describe.serial("fluxo completo", () => {
+  test("dashboard carrega com a lista base", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByText("Progresso do enxoval")).toBeVisible();
+    await expect(page.getByText(/de \d+ itens comprados/)).toBeVisible();
+    await expect(page.getByText("Por ambiente", { exact: true })).toBeVisible();
+  });
+
+  test("cadastro rápido pelo botão +", async ({ page }) => {
+    await page.goto("/lista");
+    await page.getByRole("button", { name: "Novo produto" }).click();
+    await page.getByRole("dialog").getByLabel("Produto", { exact: true }).fill(NAME);
+    await page.getByRole("dialog").getByRole("button", { name: "Cozinha" }).click();
+    await page.getByRole("dialog").getByLabel("Subcategoria", { exact: true }).selectOption({ label: "Eletroportáteis" });
+    await page.getByRole("dialog").getByRole("button", { name: "Alta" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Salvar", exact: true }).click();
+    await expect(page.getByText(`${NAME} adicionado`)).toBeVisible();
+    await page.getByLabel("Buscar produto").fill("[TESTE]");
+    await expect(page.getByRole("link", { name: new RegExp(NAME.replace(/[[\]]/g, "\\$&")) })).toBeVisible();
+  });
+
+  test("links agrupados por modelo, favorita e menor preço", async ({ page }) => {
+    await page.goto("/lista?q=" + encodeURIComponent(NAME));
+    await page.getByRole("link", { name: new RegExp(NAME.replace(/[[\]]/g, "\\$&")) }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(NAME);
+
+    // Modelo X com dois links
+    await page.getByRole("button", { name: "Modelo", exact: true }).click();
+    await page.getByRole("dialog").getByLabel("Marca", { exact: true }).fill("Mondial");
+    await page.getByRole("dialog").getByLabel("Modelo", { exact: true }).fill("AFN-50");
+    await page.getByRole("dialog").getByRole("button", { name: "Salvar", exact: true }).click();
+    await expect(page.getByText("Mondial AFN-50")).toBeVisible();
+
+    const addOffer = async (store: string, price: string, model: string) => {
+      await page.getByRole("button", { name: "Link", exact: true }).click();
+      await page.getByRole("dialog").getByLabel("Loja", { exact: true }).fill(store);
+      await page.getByRole("dialog").getByLabel(/^Preço/).fill(price);
+      await page.getByRole("dialog").getByLabel("Modelo", { exact: true }).selectOption({ label: model });
+      await page.getByRole("dialog").getByRole("button", { name: "Salvar", exact: true }).click();
+      await expect(page.getByText("Opção adicionada")).toBeVisible();
+    };
+    await addOffer("Amazon", "450,00", "Mondial AFN-50");
+    await addOffer("Mercado Livre", "399,00", "Mondial AFN-50");
+
+    // Modelo Y criado direto no formulário do link
+    await page.getByRole("button", { name: "Link", exact: true }).click();
+    await page.getByRole("dialog").getByLabel("Loja", { exact: true }).fill("Magalu");
+    await page.getByRole("dialog").getByLabel(/^Preço/).fill("429,00");
+    await page.getByRole("dialog").getByLabel("Modelo", { exact: true }).selectOption({ label: "+ Novo modelo…" });
+    await page.getByRole("dialog").getByLabel("Marca", { exact: true }).fill("Philips Walita");
+    await page.getByRole("dialog").getByLabel("Modelo", { exact: true }).last().fill("RI9252");
+    await page.getByRole("dialog").getByRole("button", { name: "Salvar", exact: true }).click();
+    await expect(page.getByText("Philips Walita RI9252")).toBeVisible();
+
+    await expect(page.getByText("Menor preço", { exact: true }).locator("..")).toContainText("399,00");
+    await expect(page.getByText("menor", { exact: true })).toHaveCount(1);
+
+    // Favorita define o estimado
+    await page.getByRole("listitem").filter({ hasText: "Magalu" }).getByRole("button", { name: "Marcar como escolhida" }).click();
+    await expect(page.getByText("Magalu marcada como escolhida")).toBeVisible();
+    await page.reload();
+    await expect(page.getByText("Estimado", { exact: true }).locator("..")).toContainText("429,00");
+    await expect(page.getByText("Escolhida", { exact: true }).locator("..")).toContainText("Magalu");
+  });
+
+  test("leitura automática de link (página bloqueada cai para a loja)", async ({ page }) => {
+    await page.goto("/lista?q=" + encodeURIComponent(NAME));
+    await page.getByRole("link", { name: new RegExp(NAME.replace(/[[\]]/g, "\\$&")) }).click();
+    await page.getByRole("button", { name: "Link", exact: true }).click();
+    await page.getByRole("dialog").getByLabel("Link do produto", { exact: true }).fill("https://www.magazineluiza.com.br/produto-inexistente-teste/p/000/");
+    await page.getByRole("dialog").getByLabel("Loja", { exact: true }).click();
+    await expect(page.getByRole("dialog").getByLabel("Loja", { exact: true })).toHaveValue("Magalu", { timeout: 20_000 });
+    await page.keyboard.press("Escape");
+  });
+
+  test("edição, status comprado e indicadores", async ({ page }) => {
+    await page.goto("/");
+    const before = await page.getByText("Investido", { exact: true }).first().locator("..").textContent();
+
+    await page.goto("/lista?q=" + encodeURIComponent(NAME));
+    await page.getByRole("link", { name: new RegExp(NAME.replace(/[[\]]/g, "\\$&")) }).click();
+    await page.getByLabel("Comentários").fill("Cesto de 5 L ou mais");
+    await page.getByRole("button", { name: "Salvar alterações" }).click();
+    await expect(page.getByText("Alterações salvas")).toBeVisible();
+
+    await page.getByRole("button", { name: /Status: Não iniciado/ }).click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.getByRole("dialog").getByRole("button", { name: /Comprado/ }).click();
+    await expect(page.getByRole("dialog").getByLabel(/^Valor pago/)).toHaveValue("429,00");
+    await page.getByRole("dialog").getByLabel(/^Valor pago/).fill("410,00");
+    await page.getByRole("dialog").getByRole("button", { name: "Marcar como comprado" }).click();
+    await expect(page.getByRole("button", { name: /Status: Comprado/ })).toBeVisible();
+    await expect(page.getByText(`${NAME}: comprado`)).toBeVisible();
+    await page.reload();
+    await expect(page.getByText("Pago", { exact: true }).first().locator("..")).toContainText("410,00");
+    await expect(page.getByLabel("Comentários")).toHaveValue("Cesto de 5 L ou mais");
+
+    await page.goto("/");
+    await expect(page.getByText(/^1 de \d+ itens comprados/)).toBeVisible();
+    await expect(page.getByText("Últimas compras").locator("../..")).toContainText(NAME);
+    const after = await page.getByText("Investido", { exact: true }).first().locator("..").textContent();
+    expect(after).not.toEqual(before);
+    expect(after).toContain("410");
+  });
+
+  test("troca rápida de status na lista e filtros", async ({ page }) => {
+    await page.goto("/lista?q=" + encodeURIComponent(NAME));
+    await page.getByRole("button", { name: /Status: Comprado/ }).first().click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.getByRole("dialog").getByRole("button", { name: /Aguardando/ }).click();
+    await expect(page.getByRole("button", { name: /Status: Aguardando/ })).toBeVisible();
+    await expect(page.getByText(`${NAME}: aguardando`)).toBeVisible();
+    await page.goto("/lista?status=aguardando");
+    await expect(page.getByText(NAME)).toBeVisible();
+    await page.goto("/lista?compra=comprados");
+    await expect(page.getByText(NAME)).toHaveCount(0);
+  });
+
+  test("ambientes: criar fora do escopo, subcategoria e excluir", async ({ page }) => {
+    await page.goto("/categorias");
+    await page.getByRole("button", { name: "Ambiente" }).click();
+    await page.getByRole("dialog").getByLabel("Nome", { exact: true }).fill("[TESTE] Quarto de solteiro");
+    await page.getByText("Faz parte do escopo atual").click();
+    await page.getByRole("dialog").getByRole("button", { name: "Salvar", exact: true }).click();
+    await expect(page.getByText("Ambiente criado")).toBeVisible();
+    const card = page.locator("article", { hasText: "[TESTE] Quarto de solteiro" });
+    await expect(card).toContainText("fora do escopo");
+    await card.getByRole("button", { name: /Editar/ }).click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.getByRole("dialog").getByPlaceholder("Nova subcategoria").fill("Cama");
+    await expect(page.getByRole("dialog").getByPlaceholder("Nova subcategoria")).toHaveValue("Cama");
+    await page.getByRole("dialog").getByRole("button", { name: "Adicionar subcategoria" }).click();
+    await expect(page.getByRole("dialog").getByText("Cama", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Excluir ambiente" }).click();
+    await page.getByRole("button", { name: "Excluir" }).last().click();
+    await expect(page.getByText("Ambiente excluído")).toBeVisible();
+    await expect(page.locator("article", { hasText: "[TESTE] Quarto de solteiro" })).toHaveCount(0);
+  });
+
+  test("excluir produto pede confirmação", async ({ page }) => {
+    await page.goto("/lista?q=" + encodeURIComponent(NAME));
+    await page.getByRole("link", { name: new RegExp(NAME.replace(/[[\]]/g, "\\$&")) }).click();
+    await page.getByRole("button", { name: "Excluir produto" }).click();
+    await expect(page.getByText("Excluir produto?")).toBeVisible();
+    await page.getByRole("button", { name: "Excluir", exact: true }).click();
+    await page.waitForURL("**/lista");
+    await page.goto("/lista?q=" + encodeURIComponent(NAME));
+    await expect(page.getByText("Nada por aqui")).toBeVisible();
+  });
+});

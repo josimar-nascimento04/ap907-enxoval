@@ -1,36 +1,66 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# AP907 — Meu Enxoval
 
-## Getting Started
+Painel pessoal para planejar o enxoval do apartamento AP907: lista de produtos por ambiente, comparação de preços por modelo e loja, registro de compras e indicadores de progresso e investimento.
 
-First, run the development server:
+Feito com Next.js 16 (App Router, Server Actions), TypeScript, Tailwind CSS 4, Lucide e Supabase (Postgres + Auth). Hospedagem na Vercel.
+
+## Funcionalidades
+
+- **Início**: progresso, contagem por status, valor total estimado, investido e falta investir, itens por status, gastos por ambiente, estimado × investido, prioritários pendentes, últimas compras e últimos cadastrados. Tudo calculado dos dados reais.
+- **Lista**: cards compactos, busca, filtros (ambiente, status, prioridade, comprados/não comprados) e ordenação (prioridade, preço, data, nome). O status muda direto no card. Filtros ficam na URL.
+- **Produto**: detalhes editáveis, modelos (marca + modelo) com os links de cada um, menor preço em destaque, opção escolhida (★), abrir o link na loja, registro de compra (valor pago e data).
+- **Leitura de link**: ao colar uma URL, o servidor lê a página e sugere loja, marca, modelo e preço (Schema.org `Product`, meta tags ou título). Lojas que bloqueiam leitura automática caem para "só a loja".
+- **Ambientes**: progresso e valores por ambiente, criar/editar/excluir ambientes e subcategorias, e marcar um ambiente como fora do escopo (não entra nos indicadores).
+- **Login** por link mágico (Supabase Auth). A primeira conta que entra vira dona da casa AP907; as tabelas usam RLS por membro da casa.
+
+## Regras dos indicadores
+
+- Entram só produtos de ambientes **no escopo** e com status diferente de **Não comprar**.
+- Preço de referência (unitário): estimativa manual → opção escolhida (★) → menor preço entre as opções.
+- **Investido**: soma do valor pago dos itens comprados (sem valor pago, usa referência × quantidade).
+- **Falta investir**: referência × quantidade dos itens não comprados. Itens sem preço aparecem no contador "sem preço".
+- **% concluído**: comprados ÷ itens válidos.
+
+## Banco de dados
+
+Migrações em [`supabase/migrations`](supabase/migrations):
+
+- `homes`, `home_members` — a casa e quem tem acesso.
+- `categories` (ambientes, com `in_scope`) e `subcategories`.
+- `products` → `product_models` (marca/modelo) → `product_offers` (loja, URL, preço, observação, favorita).
+- View `product_overview` com o preço de referência; funções `claim_home()` e `set_favorite_offer()`.
+- `20261216131000_seed_base.sql` cria a casa, os 4 ambientes (Sala, Cozinha, Banheiro, Quarto de casal), as subcategorias e a lista base de 132 itens.
+
+Para aplicar num projeto novo: `supabase link` e `supabase db push`, ou cole os arquivos em ordem no SQL Editor.
+
+## Variáveis de ambiente
+
+Copie `.env.example` para `.env.local`:
+
+| Variável | Para quê |
+|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | URL do projeto Supabase |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Chave pública (publishable). Segura no navegador por causa da RLS |
+| `NEXT_PUBLIC_SITE_URL` | Endereço do app, usado no link mágico (ex.: `https://ap907.vercel.app`) |
+
+Nenhuma chave secreta (service role) é usada.
+
+No Supabase, em **Authentication → URL Configuration**, coloque o endereço do app em **Site URL** e adicione `https://SEU-DOMINIO/auth/callback` (e `http://localhost:3000/auth/callback` para uso local) em **Redirect URLs**.
+
+## Rodar localmente
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local   # preencha os valores
+npm run dev                  # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Testes
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm test                     # unitários (leitura de links e indicadores)
+# ponta a ponta: precisa de um usuário de teste com senha no Supabase
+E2E_EMAIL=... E2E_PASSWORD=... npx playwright test
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Os testes de ponta a ponta criam itens marcados `[TESTE]` e apagam tudo no fim e no começo de cada execução.
