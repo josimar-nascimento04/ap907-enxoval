@@ -61,16 +61,43 @@ const productInput = z.object({
   notes: optText(2000),
 });
 
-export async function createProduct(input: z.input<typeof productInput>): Promise<ActionResult<{ id: string }>> {
+/** Cria o produto e, se vier, já o primeiro link (com marca/modelo). Comprado já entra com valor e data. */
+export async function createProduct(
+  input: z.input<typeof productInput>,
+  offer?: z.input<typeof offerInput> | null,
+): Promise<ActionResult<{ id: string }>> {
   try {
     const { supabase, homeId, userId } = await ctx();
     const v = productInput.parse(input);
+    if (v.status !== "comprado") {
+      v.purchased_price = null;
+      v.purchased_at = null;
+    }
+    const o = offer ? offerInput.parse(offer) : null;
     const { data, error } = await supabase
       .from("products")
       .insert({ ...v, home_id: homeId, created_by: userId })
       .select("id")
       .single();
     if (error) throw new Error(error.message);
+    if (o) {
+      try {
+        const model_id = await resolveModel(supabase, data.id, o);
+        const { error: offerError } = await supabase.from("product_offers").insert({
+          product_id: data.id,
+          model_id,
+          store_name: o.store_name,
+          product_url: o.product_url,
+          price: o.price ?? null,
+          notes: o.notes,
+          is_favorite: v.status === "comprado",
+        });
+        if (offerError) throw new Error(offerError.message);
+      } catch (e) {
+        await supabase.from("products").delete().eq("id", data.id);
+        throw e;
+      }
+    }
     refresh();
     return { ok: true, data: { id: data.id }, message: "Produto adicionado" };
   } catch (e) {
@@ -84,7 +111,9 @@ export async function updateProduct(
 ): Promise<ActionResult> {
   try {
     const { supabase, homeId } = await ctx();
-    const v = productInput.partial().parse(input);
+    // .partial() ainda aplica os .default(): guarda só os campos que vieram de fato
+    const parsed = productInput.partial().parse(input) as Record<string, unknown>;
+    const v = Object.fromEntries(Object.entries(parsed).filter(([k]) => k in input)) as Partial<z.output<typeof productInput>>;
     if (v.status && v.status !== "comprado") {
       // mantém o histórico de compra só quando o item está comprado
       if (input.purchased_price === undefined) v.purchased_price = null;

@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
-import { ArrowLeft, ExternalLink, Pencil, Plus, Star, Trash2 } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { ArrowLeft, Check, ExternalLink, Pencil, Plus, Star, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { deleteModel, deleteOffer, deleteProduct, setFavoriteOffer, setProductStatus, updateProduct } from "@/app/actions";
 import { PRIORITIES, PRIORITY_META, STATUS_META } from "@/lib/constants";
@@ -22,18 +22,36 @@ import { Input, Label, MoneyInput, Select, Textarea } from "@/components/ui/fiel
 import { QtyStepper, Segmented } from "@/components/quick-add";
 import { OfferSheet, ModelSheet } from "./offer-sheet";
 
-type Props = { product: ProductOverview; models: ProductModel[]; offers: ProductOffer[]; categories: CategoryWithSubs[] };
+type Props = {
+  product: ProductOverview;
+  models: ProductModel[];
+  offers: ProductOffer[];
+  categories: CategoryWithSubs[];
+};
 
 export function ProductDetail({ product: p, models, offers, categories }: Props) {
   const router = useRouter();
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const [offerSheet, setOfferSheet] = useState<{ open: boolean; offer?: ProductOffer; modelId?: string | null }>({ open: false });
-  const [modelSheet, setModelSheet] = useState<{ open: boolean; model?: ProductModel }>({ open: false });
+  const [offerSheet, setOfferSheet] = useState<{
+    open: boolean;
+    offer?: ProductOffer;
+    modelId?: string | null;
+  }>({ open: false });
+  const [modelSheet, setModelSheet] = useState<{
+    open: boolean;
+    model?: ProductModel;
+  }>({ open: false });
   const est = lineEstimate(p);
 
   const groups = [
-    ...models.map((m) => ({ model: m, offers: offers.filter((o) => o.model_id === m.id) })),
-    { model: null as ProductModel | null, offers: offers.filter((o) => !o.model_id) },
+    ...models.map((m) => ({
+      model: m,
+      offers: offers.filter((o) => o.model_id === m.id),
+    })),
+    {
+      model: null as ProductModel | null,
+      offers: offers.filter((o) => !o.model_id),
+    },
   ].filter((g) => g.model || g.offers.length);
   const cheapest = offers.reduce<number | null>((min, o) => (o.price != null && (min == null || o.price < min) ? o.price : min), null);
 
@@ -84,8 +102,16 @@ export function ProductDetail({ product: p, models, offers, categories }: Props)
       </header>
 
       <div className="mb-6 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-        <Stat label="Estimado" value={money(est)} hint={p.ref_unit_price != null && p.quantity > 1 ? `${money(p.ref_unit_price)} / un.` : sourceHint(p)} />
-        <Stat label="Menor preço" value={money(cheapest)} hint={offers.length ? `${offers.length} ${offers.length === 1 ? "opção" : "opções"}` : "sem opções"} />
+        <Stat
+          label="Estimado"
+          value={money(est)}
+          hint={p.ref_unit_price != null && p.quantity > 1 ? `${money(p.ref_unit_price)} / un.` : sourceHint(p)}
+        />
+        <Stat
+          label="Menor preço"
+          value={money(cheapest)}
+          hint={offers.length ? `${offers.length} ${offers.length === 1 ? "opção" : "opções"}` : "sem opções"}
+        />
         {p.status === "comprado" ? (
           <Stat label="Pago" value={money(p.purchased_price)} hint={p.purchased_at ? shortDate(p.purchased_at) : undefined} accent />
         ) : (
@@ -134,7 +160,7 @@ export function ProductDetail({ product: p, models, offers, categories }: Props)
         )}
       </section>
 
-      <DetailsForm key={p.updated_at} p={p} categories={categories} />
+      <DetailsForm key={p.id} p={p} categories={categories} />
 
       <StatusSection key={`${p.id}-${p.status}`} p={p} suggested={est} />
 
@@ -353,7 +379,9 @@ function OfferRow({ o, best, onEdit }: { o: ProductOffer; best: boolean; onEdit:
         </span>
         <span className="mt-0.5 flex items-center gap-1.5">
           {best ? (
-            <span className="shrink-0 rounded-full bg-[#dcf5e8] px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#0f7a4a]">menor preço</span>
+            <span className="shrink-0 rounded-full bg-[#dcf5e8] px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#0f7a4a]">
+              menor preço
+            </span>
           ) : null}
           <span className="min-w-0 truncate text-[12px] text-warm-400">{o.notes || hostname(o.product_url) || "sem link"}</span>
         </span>
@@ -403,70 +431,153 @@ function IconBtn({ children, label, onClick }: { children: React.ReactNode; labe
   );
 }
 
-function DetailsForm({ p, categories }: { p: ProductOverview; categories: CategoryWithSubs[] }) {
-  const [name, setName] = useState(p.name);
-  const [categoryId, setCategoryId] = useState(p.category_id);
-  const [subId, setSubId] = useState(p.subcategory_id ?? "");
-  const [qty, setQty] = useState(p.quantity);
-  const [priority, setPriority] = useState<ProductPriority>(p.priority);
-  const [estimate, setEstimate] = useState(p.estimated_price != null ? p.estimated_price.toFixed(2).replace(".", ",") : "");
-  const [paid, setPaid] = useState(p.purchased_price != null ? p.purchased_price.toFixed(2).replace(".", ",") : "");
-  const [paidAt, setPaidAt] = useState(p.purchased_at ?? "");
-  const [comments, setComments] = useState(p.comments ?? "");
-  const [notes, setNotes] = useState(p.notes ?? "");
-  const [pending, start] = useTransition();
-  const subs = categories.find((c) => c.id === categoryId)?.subcategories ?? [];
+type DetailFields = {
+  name: string;
+  category_id: string;
+  subcategory_id: string;
+  quantity: number;
+  priority: ProductPriority;
+  estimate: string;
+  paid: string;
+  paidAt: string;
+  comments: string;
+  notes: string;
+};
 
-  const dirty =
-    name !== p.name ||
-    categoryId !== p.category_id ||
-    subId !== (p.subcategory_id ?? "") ||
-    qty !== p.quantity ||
-    priority !== p.priority ||
-    parseMoney(estimate) !== p.estimated_price ||
-    (p.status === "comprado" && (parseMoney(paid) !== p.purchased_price || (paidAt || null) !== p.purchased_at)) ||
-    comments !== (p.comments ?? "") ||
-    notes !== (p.notes ?? "");
+const moneyStr = (v: number | null) => (v != null ? v.toFixed(2).replace(".", ",") : "");
+const toFields = (p: ProductOverview): DetailFields => ({
+  name: p.name,
+  category_id: p.category_id,
+  subcategory_id: p.subcategory_id ?? "",
+  quantity: p.quantity,
+  priority: p.priority,
+  estimate: moneyStr(p.estimated_price),
+  paid: moneyStr(p.purchased_price),
+  paidAt: p.purchased_at ?? "",
+  comments: p.comments ?? "",
+  notes: p.notes ?? "",
+});
+const MONEY_KEYS = new Set<keyof DetailFields>(["estimate", "paid"]);
+const same = (k: keyof DetailFields, a: DetailFields, b: DetailFields) =>
+  MONEY_KEYS.has(k) ? parseMoney(String(a[k])) === parseMoney(String(b[k])) : a[k] === b[k];
+
+/** Detalhes salvos sozinhos (sem botão): grava ~1s depois de parar de digitar, ao sair do campo e ao sair da tela. */
+function DetailsForm({ p, categories }: { p: ProductOverview; categories: CategoryWithSubs[] }) {
+  const incoming = toFields(p);
+  const [base, setBase] = useState(incoming);
+  const [form, setForm] = useState(incoming);
+  const [saving, setSaving] = useState(false);
+  const [savedAt, setSavedAt] = useState<number | null>(null);
+
+  // Dados novos do servidor (ex.: prioridade trocada no topo): adota o que não foi editado aqui.
+  const keys = Object.keys(incoming) as (keyof DetailFields)[];
+  if (keys.some((k) => !same(k, incoming, base))) {
+    const next = { ...form } as Record<keyof DetailFields, unknown>;
+    for (const k of keys) if (same(k, form, base)) next[k] = incoming[k];
+    setBase(incoming);
+    setForm(next as DetailFields);
+  }
+
+  const set = <K extends keyof DetailFields>(k: K, v: DetailFields[K]) => setForm((f) => ({ ...f, [k]: v }));
+  const subs = categories.find((c) => c.id === form.category_id)?.subcategories ?? [];
+  const bought = p.status === "comprado";
+
+  const patch = useMemo(() => {
+    if (!form.name.trim()) return null;
+    const out: Record<string, unknown> = {};
+    for (const k of keys) {
+      if (same(k, form, base)) continue;
+      if ((k === "paid" || k === "paidAt") && !bought) continue;
+      if (k === "estimate") out.estimated_price = parseMoney(form.estimate);
+      else if (k === "paid") out.purchased_price = parseMoney(form.paid);
+      else if (k === "paidAt") out.purchased_at = form.paidAt || null;
+      else if (k === "subcategory_id") out.subcategory_id = form.subcategory_id || null;
+      else if (k === "name") out.name = form.name.trim();
+      else out[k] = form[k];
+    }
+    return Object.keys(out).length ? out : null;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [form, base, bought]);
+
+  const latest = useRef<{ patch: typeof patch; sent: string | null }>({
+    patch: null,
+    sent: null,
+  });
+  useEffect(() => {
+    latest.current.patch = patch;
+  }, [patch]);
+
+  const flush = useCallback(() => {
+    const pt = latest.current.patch;
+    if (!pt) return;
+    const sig = JSON.stringify(pt);
+    if (sig === latest.current.sent) return;
+    latest.current.sent = sig;
+    setSaving(true);
+    void updateProduct(p.id, pt as Parameters<typeof updateProduct>[1]).then((res) => {
+      setSaving(false);
+      if (res.ok) setSavedAt(Date.now());
+      else {
+        latest.current.sent = null;
+        toast.error(res.error);
+      }
+    });
+  }, [p.id]);
+
+  useEffect(() => {
+    if (!patch) return;
+    const t = setTimeout(flush, 900);
+    return () => clearTimeout(t);
+  }, [patch, flush]);
+
+  // Ao sair da tela (ex.: marcou comprado e voltou para a lista), grava o que faltar.
+  useEffect(() => () => flush(), [flush]);
 
   return (
     <section>
-      <SectionTitle>Detalhes</SectionTitle>
+      <SectionTitle
+        action={
+          <span className="flex items-center gap-1 text-[12px] font-medium text-warm-400" aria-live="polite">
+            {saving || patch ? (
+              "Salvando…"
+            ) : savedAt ? (
+              <>
+                <Check className="h-3.5 w-3.5 text-sage" /> Salvo
+              </>
+            ) : (
+              "Salva sozinho"
+            )}
+          </span>
+        }
+      >
+        Detalhes
+      </SectionTitle>
       <Card>
         <form
           className="space-y-4"
+          onBlur={flush}
           onSubmit={(e) => {
             e.preventDefault();
-            start(async () => {
-              const res = await updateProduct(p.id, {
-                name,
-                category_id: categoryId,
-                subcategory_id: subId || null,
-                quantity: qty,
-                priority,
-                estimated_price: parseMoney(estimate),
-                ...(p.status === "comprado" ? { purchased_price: parseMoney(paid), purchased_at: paidAt || null } : {}),
-                comments,
-                notes,
-              });
-              if (res.ok) toast.success("Alterações salvas");
-              else toast.error(res.error);
-            });
+            flush();
           }}
         >
           <div>
             <Label htmlFor="d-name">Nome</Label>
-            <Input id="d-name" value={name} onChange={(e) => setName(e.target.value)} />
+            <Input id="d-name" value={form.name} onChange={(e) => set("name", e.target.value)} />
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <Label htmlFor="d-cat">Ambiente</Label>
               <Select
                 id="d-cat"
-                value={categoryId}
-                onChange={(e) => {
-                  setCategoryId(e.target.value);
-                  setSubId("");
-                }}
+                value={form.category_id}
+                onChange={(e) =>
+                  setForm((f) => ({
+                    ...f,
+                    category_id: e.target.value,
+                    subcategory_id: "",
+                  }))
+                }
               >
                 {categories.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -477,7 +588,7 @@ function DetailsForm({ p, categories }: { p: ProductOverview; categories: Catego
             </div>
             <div>
               <Label htmlFor="d-sub">Subcategoria</Label>
-              <Select id="d-sub" value={subId} onChange={(e) => setSubId(e.target.value)}>
+              <Select id="d-sub" value={form.subcategory_id} onChange={(e) => set("subcategory_id", e.target.value)}>
                 <option value="">Sem subcategoria</option>
                 {subs.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -490,14 +601,17 @@ function DetailsForm({ p, categories }: { p: ProductOverview; categories: Catego
           <div className="grid grid-cols-[auto_1fr] gap-4">
             <div>
               <Label>Quantidade</Label>
-              <QtyStepper value={qty} onChange={setQty} />
+              <QtyStepper value={form.quantity} onChange={(v) => set("quantity", v)} />
             </div>
             <div>
               <Label>Prioridade</Label>
               <Segmented
-                value={priority}
-                onChange={(v) => setPriority(v as ProductPriority)}
-                options={PRIORITIES.map((x) => ({ value: x, label: PRIORITY_META[x].label }))}
+                value={form.priority}
+                onChange={(v) => set("priority", v as ProductPriority)}
+                options={PRIORITIES.map((x) => ({
+                  value: x,
+                  label: PRIORITY_META[x].label,
+                }))}
               />
             </div>
           </div>
@@ -505,32 +619,32 @@ function DetailsForm({ p, categories }: { p: ProductOverview; categories: Catego
             <Label htmlFor="d-est" hint="por unidade · opcional">
               Preço estimado
             </Label>
-            <MoneyInput id="d-est" value={estimate} onChange={(e) => setEstimate(e.target.value)} />
+            <MoneyInput id="d-est" value={form.estimate} onChange={(e) => set("estimate", e.target.value)} />
           </div>
-          {p.status === "comprado" ? (
+          {bought ? (
             <div className="grid grid-cols-1 gap-4 rounded-2xl bg-[#ecf8f1] p-3.5 sm:grid-cols-2">
               <div>
                 <Label htmlFor="d-paid">Valor pago (total)</Label>
-                <MoneyInput id="d-paid" value={paid} onChange={(e) => setPaid(e.target.value)} />
+                <MoneyInput id="d-paid" value={form.paid} onChange={(e) => set("paid", e.target.value)} />
               </div>
               <div>
                 <Label htmlFor="d-paid-at">Data da compra</Label>
-                <Input id="d-paid-at" type="date" value={paidAt} onChange={(e) => setPaidAt(e.target.value)} />
+                <Input id="d-paid-at" type="date" value={form.paidAt} onChange={(e) => set("paidAt", e.target.value)} />
               </div>
             </div>
           ) : null}
           <div>
             <Label htmlFor="d-com">Comentários</Label>
-            <Textarea id="d-com" value={comments} onChange={(e) => setComments(e.target.value)} placeholder="Medidas, cores, o que considerar…" />
+            <Textarea
+              id="d-com"
+              value={form.comments}
+              onChange={(e) => set("comments", e.target.value)}
+              placeholder="Medidas, cores, o que considerar…"
+            />
           </div>
           <div>
             <Label htmlFor="d-notes">Observações</Label>
-            <Textarea id="d-notes" value={notes} onChange={(e) => setNotes(e.target.value)} />
-          </div>
-          <div className="flex justify-end">
-            <Button type="submit" loading={pending} disabled={!dirty || !name.trim()}>
-              Salvar alterações
-            </Button>
+            <Textarea id="d-notes" value={form.notes} onChange={(e) => set("notes", e.target.value)} />
           </div>
         </form>
       </Card>

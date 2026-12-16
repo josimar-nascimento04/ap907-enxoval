@@ -87,8 +87,7 @@ test.describe.serial("fluxo completo", () => {
     await page.goto("/lista?q=" + encodeURIComponent(NAME));
     await page.getByRole("link", { name: new RegExp(NAME.replace(/[[\]]/g, "\\$&")) }).click();
     await page.getByLabel("Comentários").fill("Cesto de 5 L ou mais");
-    await page.getByRole("button", { name: "Salvar alterações" }).click();
-    await expect(page.getByText("Alterações salvas")).toBeVisible();
+    // Sem botão de salvar: os detalhes gravam sozinhos, mesmo indo direto para "Comprado"
 
     // Status fica no fim da tela; ao marcar comprado, volta para a lista
     const etapa = page.locator("#etapa");
@@ -159,6 +158,48 @@ test.describe.serial("fluxo completo", () => {
     await page.getByRole("dialog").getByRole("button", { name: /Média/ }).click();
     await expect(page.getByText("1 item: prioridade média")).toBeVisible();
     await expect(page.getByRole("button", { name: /Prioridade: Média/ })).toBeVisible();
+  });
+
+  test("aba Links mostra os links de itens ainda não comprados", async ({ page }) => {
+    await page.goto("/links");
+    await page.getByLabel("Buscar links").fill(NAME);
+    const card = page.getByRole("listitem").filter({ hasText: NAME }).first();
+    await expect(card).toContainText("Magalu");
+    await expect(card).toContainText("Mercado Livre");
+    await expect(card.getByRole("link", { name: /Magalu/ })).toHaveCount(0); // Magalu foi cadastrado sem URL
+    await card.getByRole("link", { name: new RegExp(NAME.replace(/[[\]]/g, "\\$&")) }).click();
+    await page.waitForURL(/\/produto\//);
+  });
+
+  test("cadastro completo: já comprado, com link, valor e data", async ({ page }) => {
+    const bought = `[TESTE] Toalhas ${Date.now()}`;
+    await page.goto("/lista");
+    await page.getByRole("button", { name: "Novo produto" }).click();
+    const d = page.getByRole("dialog");
+    await d.getByLabel("Produto", { exact: true }).fill(bought);
+    await d.getByRole("button", { name: "Banheiro" }).click();
+    await d.getByLabel("Status", { exact: true }).selectOption({ label: "Já comprei" });
+    await d.getByLabel(/^Valor pago/).fill("120,00");
+    await d.getByLabel("Data da compra").fill("2026-12-10");
+    await d.getByLabel("Link da loja").fill("https://www.magazineluiza.com.br/produto-inexistente-teste/p/000/");
+    await d.getByLabel("Marca", { exact: true }).click();
+    await expect(d.getByLabel("Loja", { exact: true })).toHaveValue("Magalu", { timeout: 20_000 });
+    await d.getByLabel("Marca", { exact: true }).fill("Buddemeyer");
+    await d.getByRole("button", { name: "Salvar", exact: true }).click();
+    await expect(page.getByText(`${bought} adicionado`)).toBeVisible();
+
+    await page.goto("/lista?q=" + encodeURIComponent(bought));
+    await expect(page.getByRole("button", { name: /Status: Comprado/ })).toBeVisible();
+    await page.getByRole("link", { name: new RegExp(bought.replace(/[[\]]/g, "\\$&")) }).click();
+    await expect(page.getByText("Pago", { exact: true }).first().locator("..")).toContainText("120,00");
+    await expect(page.getByLabel("Data da compra")).toHaveValue("2026-12-10");
+    await expect(page.getByText("Buddemeyer")).toBeVisible();
+    await expect(page.getByText("Magalu").first()).toBeVisible();
+
+    // Comprado não aparece na aba Links
+    await page.goto("/links");
+    await expect(page.getByRole("heading", { name: "Links salvos" })).toBeVisible();
+    await expect(page.getByText(bought)).toHaveCount(0);
   });
 
   test("ambientes: criar fora do escopo, subcategoria e excluir", async ({ page }) => {

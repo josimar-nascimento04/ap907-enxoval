@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
-import { Heart, LayoutGrid, ListChecks, LogOut, Plus, Shapes, ShoppingBag } from "lucide-react";
+import { Heart, LayoutGrid, Link2, ListChecks, LogOut, Plus, Shapes, ShoppingBag } from "lucide-react";
 import { signOut } from "@/app/actions";
 import type { CategoryWithSubs } from "@/lib/types";
 import { cn } from "@/lib/cn";
@@ -14,6 +14,7 @@ type NavItem = { href: string; label: string; icon: typeof Plus; key: string };
 const NAV: NavItem[] = [
   { key: "inicio", href: "/", label: "Início", icon: LayoutGrid },
   { key: "lista", href: "/lista", label: "Lista", icon: ListChecks },
+  { key: "links", href: "/links", label: "Links", icon: Link2 },
   { key: "ambientes", href: "/categorias", label: "Ambientes", icon: Shapes },
   { key: "compras", href: "/lista?compra=comprados", label: "Compras", icon: ShoppingBag },
 ];
@@ -58,6 +59,8 @@ export function AppShell({ children, categories }: { children: ReactNode; catego
         return (pathname === "/lista" && !bought) || pathname.startsWith("/produto");
       case "ambientes":
         return pathname.startsWith("/categorias");
+      case "links":
+        return pathname.startsWith("/links");
       case "compras":
         return bought;
     }
@@ -127,7 +130,7 @@ export function AppShell({ children, categories }: { children: ReactNode; catego
         <main className="min-w-0 flex-1 px-4 pb-36 pt-5 sm:px-6 md:px-10 md:pb-16 md:pt-10">{children}</main>
       </div>
 
-      {/* Menu inferior (celular): 2 abas, botão +, 2 abas — o + fica exatamente no centro */}
+      {/* Menu inferior (celular): Início, Lista, +, Links, Ambientes. Compras fica no filtro da Lista. */}
       <nav className="fixed inset-x-0 bottom-0 z-40 md:hidden" aria-label="Navegação">
         <div className="relative border-t border-sand-100 bg-white/95 pb-safe shadow-[0_-6px_20px_-12px_rgb(28_22_34/0.2)] backdrop-blur-xl">
           <div className="mx-auto grid h-16 max-w-md grid-cols-5 items-center">
@@ -143,7 +146,7 @@ export function AppShell({ children, categories }: { children: ReactNode; catego
                 <Plus className="h-6 w-6" strokeWidth={2.4} />
               </button>
             </div>
-            {NAV.slice(2).map((n) => (
+            {NAV.slice(2, 4).map((n) => (
               <TabLink key={n.key} item={n} active={isActive(n.key)} />
             ))}
           </div>

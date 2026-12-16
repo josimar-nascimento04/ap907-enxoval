@@ -81,3 +81,18 @@ function normalize<T extends Record<string, unknown>>(row: T) {
     offer_count: Number(row.offer_count ?? 0),
   };
 }
+
+/** Opções de compra (links) de todos os produtos da casa, com o modelo/marca. RLS limita à casa. */
+export const getAllOffers = cache(async () => {
+  const { supabase, homeId } = await getContext();
+  if (!homeId) return { offers: [] as ProductOffer[], models: [] as ProductModel[] };
+  const [{ data: offers, error }, { data: models }] = await Promise.all([
+    supabase.from("product_offers").select("*").order("created_at"),
+    supabase.from("product_models").select("*"),
+  ]);
+  if (error) throw new Error(error.message);
+  return {
+    offers: ((offers ?? []) as ProductOffer[]).map((o) => ({ ...o, price: o.price == null ? null : Number(o.price) })),
+    models: (models ?? []) as ProductModel[],
+  };
+});
