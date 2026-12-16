@@ -47,6 +47,10 @@ Nenhuma chave secreta (service role) é usada.
 
 No Supabase, em **Authentication → URL Configuration**, coloque o endereço do app em **Site URL** e adicione `https://SEU-DOMINIO/auth/callback` (e `http://localhost:3000/auth/callback` para uso local) em **Redirect URLs**.
 
+## Deploy
+
+O projeto `ap907-enxoval` na Vercel (time PACE) está ligado a este repositório: cada push em `main` publica em produção, e outros branches geram prévias. As variáveis acima ficam em **Settings → Environment Variables** do projeto.
+
 ## Rodar localmente
 
 ```bash
