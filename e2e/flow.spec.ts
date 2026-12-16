@@ -141,12 +141,12 @@ test.describe.serial("fluxo completo", () => {
     // Toque longo (aqui, clique direito) abre o menu rápido
     await page.goto("/lista?q=" + encodeURIComponent(NAME));
     await page.getByRole("link", { name: new RegExp(NAME.replace(/[[\]]/g, "\\$&")) }).click({ button: "right" });
-    await page.getByRole("dialog").getByRole("button", { name: "Mudar prioridade" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Prioridade", exact: true }).click();
     await page.getByRole("dialog").getByRole("button", { name: /Alta/ }).click();
     await expect(page.getByText(`${NAME}: prioridade alta`)).toBeVisible();
     await expect(page.getByRole("button", { name: /Prioridade: Alta/ })).toBeVisible();
     await page.getByRole("link", { name: new RegExp(NAME.replace(/[[\]]/g, "\\$&")) }).click({ button: "right" });
-    await page.getByRole("dialog").getByRole("button", { name: "Selecionar vários" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Selecionar", exact: true }).click();
     await expect(page.getByText("1 selecionado")).toBeVisible();
     await page.getByRole("button", { name: "Cancelar" }).click();
 
@@ -155,7 +155,7 @@ test.describe.serial("fluxo completo", () => {
     await page.getByRole("button", { name: "Selecionar", exact: true }).click();
     await page.getByRole("button", { name: `Selecionar ${NAME}` }).click();
     await expect(page.getByText("1 selecionado")).toBeVisible();
-    await page.getByRole("button", { name: "Mudar prioridade" }).click();
+    await page.getByRole("button", { name: "Prioridade", exact: true }).click();
     await page.getByRole("dialog").getByRole("button", { name: /Média/ }).click();
     await expect(page.getByText("1 item: prioridade média")).toBeVisible();
     await expect(page.getByRole("button", { name: /Prioridade: Média/ })).toBeVisible();

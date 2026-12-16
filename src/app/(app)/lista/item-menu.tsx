@@ -102,15 +102,15 @@ function ItemMenuInner({ p, onClose, onSelectMany }: { p: ProductOverview; onClo
             <PriorityBadge priority={p.priority} />
           </div>
           <ul className="overflow-hidden rounded-2xl bg-white shadow-soft ring-1 ring-sand-100">
-            <MenuRow icon={<Flag className="h-[18px] w-[18px]" />} label="Mudar prioridade" onClick={() => setStep("priority")} />
-            <MenuRow icon={<CircleDot className="h-[18px] w-[18px]" />} label="Mudar status" onClick={() => setStep("status")} />
-            <MenuRow icon={<CheckSquare className="h-[18px] w-[18px]" />} label="Selecionar vários" onClick={() => onSelectMany(p.id)} />
+            <MenuRow icon={<Flag className="h-[18px] w-[18px]" />} label="Prioridade" onClick={() => setStep("priority")} />
+            <MenuRow icon={<CircleDot className="h-[18px] w-[18px]" />} label="Status" onClick={() => setStep("status")} />
+            <MenuRow icon={<CheckSquare className="h-[18px] w-[18px]" />} label="Selecionar" onClick={() => onSelectMany(p.id)} />
             <li className="border-b border-sand-100">
               <Link href={`/produto/${p.id}`} onClick={onClose} className="flex items-center gap-3 px-4 py-3.5 text-[15px] font-semibold text-ink hover:bg-rose-50">
                 <span className="text-rose-500">
                   <ExternalLink className="h-[18px] w-[18px]" />
                 </span>
-                <span className="flex-1">Abrir produto</span>
+                <span className="flex-1">Abrir</span>
                 <ChevronRight className="h-4 w-4 text-warm-400" />
               </Link>
             </li>

@@ -401,14 +401,14 @@ function BulkBar({ ids, visibleIds, onSelectAll, onDone }: { ids: string[]; visi
               onClick={() => setSheet("priority")}
               className="h-11 rounded-2xl bg-white/12 text-[14px] font-semibold ring-1 ring-white/15 transition-colors hover:bg-white/20 disabled:opacity-40"
             >
-              Mudar prioridade
+              Prioridade
             </button>
             <button
               disabled={!ids.length || pending}
               onClick={() => setSheet("status")}
               className="h-11 rounded-2xl bg-white text-[14px] font-semibold text-rose-700 transition-colors hover:bg-rose-50 disabled:opacity-40"
             >
-              Mudar status
+              Status
             </button>
             <button
               disabled={!ids.length || pending}
