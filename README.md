@@ -29,7 +29,7 @@ Migrações em [`supabase/migrations`](supabase/migrations):
 - `categories` (ambientes, com `in_scope`) e `subcategories`.
 - `products` → `product_models` (marca/modelo) → `product_offers` (loja, URL, preço, observação, favorita).
 - View `product_overview` com o preço de referência; funções `claim_home()` e `set_favorite_offer()`.
-- `20261216131000_seed_base.sql` cria a casa, os 4 ambientes (Sala, Cozinha, Banheiro, Quarto de casal, Área de serviço), as subcategorias e a lista base de 132 itens.
+- `20261216131000_seed_base.sql` cria a casa, os 4 ambientes iniciais (Sala, Cozinha, Banheiro, Quarto de casal), as subcategorias e a lista base de 132 itens. `20261216160000_area_de_servico.sql` adiciona a Área de serviço e move para ela os itens de lavanderia e limpeza.
 
 Para aplicar num projeto novo: `supabase link` e `supabase db push`, ou cole os arquivos em ordem no SQL Editor.
 
