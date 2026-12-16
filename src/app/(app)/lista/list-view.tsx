@@ -99,24 +99,26 @@ export function ListView({ products, categories }: { products: ProductOverview[]
   }, [products, q, cat, sub, statuses, prio, bought, sort]);
 
   // Agrupa por subcategoria (dentro de um ambiente) ou por ambiente (na lista toda)
+  // Ordem padrão: grupos por prioridade (alta primeiro), depois comprados e "não comprar"
   const groups = useMemo(() => {
-    if (sort !== "prioridade" || q.trim()) return [{ key: "all", label: null as string | null, icon: null as string | null, items: filtered }];
-    if (currentCat) {
-      if (sub) return [{ key: sub, label: null, icon: null, items: filtered }];
-      const order = [...currentCat.subcategories.map((s) => s.id), "none"];
-      return order
-        .map((id) => ({
-          key: id,
-          label: id === "none" ? "Sem subcategoria" : (currentCat.subcategories.find((s) => s.id === id)?.name ?? ""),
-          icon: null,
-          items: filtered.filter((p) => (p.subcategory_id ?? "none") === id),
-        }))
-        .filter((g) => g.items.length);
-    }
-    return categories
-      .map((c) => ({ key: c.id, label: c.name, icon: c.icon, items: filtered.filter((p) => p.category_id === c.id) }))
-      .filter((g) => g.items.length);
-  }, [filtered, sort, q, currentCat, sub, categories]);
+    if (sort !== "prioridade" || q.trim()) return [{ key: "all", label: null as string | null, tone: null as ProductPriority | "done" | "skip" | null, items: filtered }];
+    const catOrder = new Map(categories.map((c, i) => [c.id, i]));
+    const byPlace = (a: ProductOverview, b: ProductOverview) =>
+      (catOrder.get(a.category_id) ?? 99) - (catOrder.get(b.category_id) ?? 99) ||
+      (a.subcategory_name ?? "~").localeCompare(b.subcategory_name ?? "~", "pt-BR") ||
+      a.name.localeCompare(b.name, "pt-BR");
+    const pending = (p: ProductOverview) => p.status !== "comprado" && p.status !== "nao_comprar";
+    return [
+      ...PRIORITIES.map((pr) => ({
+        key: pr,
+        label: `Prioridade ${PRIORITY_META[pr].label.toLowerCase()}`,
+        tone: pr as ProductPriority | "done" | "skip",
+        items: filtered.filter((p) => pending(p) && p.priority === pr).sort(byPlace),
+      })),
+      { key: "done", label: "Comprados", tone: "done" as const, items: filtered.filter((p) => p.status === "comprado").sort(byPlace) },
+      { key: "skip", label: "Não comprar", tone: "skip" as const, items: filtered.filter((p) => p.status === "nao_comprar").sort(byPlace) },
+    ].filter((g) => g.items.length);
+  }, [filtered, sort, q, categories]);
 
   const subCounts = useMemo(() => {
     const m = new Map<string, number>();
@@ -171,7 +173,7 @@ export function ListView({ products, categories }: { products: ProductOverview[]
         </Button>
       </header>
 
-      <div className="sticky top-14 z-30 -mx-4 space-y-3 bg-paper/90 px-4 pb-3 pt-2 backdrop-blur-xl sm:-mx-6 sm:px-6 md:static md:mx-0 md:bg-transparent md:px-0 md:backdrop-blur-none">
+      <div className="sticky top-14 z-30 -mx-4 space-y-2 bg-paper/90 px-4 pb-3 pt-2 backdrop-blur-xl sm:-mx-6 sm:px-6 md:static md:mx-0 md:bg-transparent md:px-0 md:backdrop-blur-none">
         <div className="flex gap-2">
           <div className="relative flex-1">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-rose-400" />
@@ -203,7 +205,7 @@ export function ListView({ products, categories }: { products: ProductOverview[]
           </button>
         </div>
 
-        <div className="no-scrollbar -mx-4 -my-1.5 flex gap-2 overflow-x-auto px-4 py-1.5 sm:mx-0 sm:px-0">
+        <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 py-1 sm:mx-0 sm:px-0">
           <Chip active={!cat} onClick={() => set({ ambiente: null, sub: null })}>
             Todos
           </Chip>
@@ -217,7 +219,7 @@ export function ListView({ products, categories }: { products: ProductOverview[]
         </div>
 
         {currentCat && currentCat.subcategories.length ? (
-          <div className="no-scrollbar -mx-4 -my-1 flex gap-1.5 overflow-x-auto px-4 py-1 sm:mx-0 sm:px-0" aria-label="Subcategorias">
+          <div className="no-scrollbar -mx-4 flex gap-1.5 overflow-x-auto px-4 py-1 sm:mx-0 sm:px-0" aria-label="Subcategorias">
             <SubChip active={!sub} onClick={() => set({ sub: null })}>
               Todas
             </SubChip>
@@ -258,7 +260,12 @@ export function ListView({ products, categories }: { products: ProductOverview[]
                 {g.label ? (
                   <div className="mb-2.5 flex items-center justify-between gap-3 px-1">
                     <h2 className="flex min-w-0 items-center gap-2 text-[13px] font-bold uppercase tracking-[0.1em] text-warm-600">
-                      {g.icon ? <CategoryIcon name={g.icon} className="h-4 w-4 text-rose-500" /> : <span className="h-3.5 w-1 rounded-full bg-romance" />}
+                      <span
+                        className={cn(
+                          "h-3.5 w-1 rounded-full",
+                          g.tone === "alta" || g.tone === "media" || g.tone === "baixa" ? PRIORITY_META[g.tone].bar : g.tone === "done" ? "bg-sage" : "bg-warm-400",
+                        )}
+                      />
                       <span className="truncate">{g.label}</span>
                       <span className="tabular font-semibold text-warm-400">{g.items.length}</span>
                     </h2>
@@ -275,8 +282,8 @@ export function ListView({ products, categories }: { products: ProductOverview[]
                       key={p.id}
                       p={p}
                       categoryIcon={catById.get(p.category_id)?.icon ?? null}
-                      showCategory={!cat && g.key === "all"}
-                      showSub={!(currentCat && g.label)}
+                      showCategory={!cat}
+                      showSub
                       selecting={selecting}
                       selected={selected.has(p.id)}
                       onToggle={() => toggle(p.id)}

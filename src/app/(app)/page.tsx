@@ -78,7 +78,7 @@ export default async function DashboardPage() {
       </div>
 
       {/* Contagens */}
-      <div className="no-scrollbar -mx-4 -my-2 flex gap-2.5 overflow-x-auto px-4 py-2 sm:mx-0 sm:grid sm:grid-cols-5 sm:px-0">
+      <div className="no-scrollbar -mx-4 flex gap-2.5 overflow-x-auto px-4 py-2 sm:mx-0 sm:grid sm:grid-cols-5 sm:px-0">
         <CountTile label="Itens" value={t.total} href="/lista" />
         <CountTile label="Comprados" value={t.purchased} dot={STATUS_META.comprado.dot} href="/lista?status=comprado" />
         <CountTile label="Em análise" value={t.inAnalysis} dot={STATUS_META.em_analise.dot} href="/lista?status=em_analise" />
