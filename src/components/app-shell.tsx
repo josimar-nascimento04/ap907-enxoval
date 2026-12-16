@@ -54,7 +54,7 @@ export function AppShell({ children, categories }: { children: ReactNode; catego
   const isActive = (key: string) => {
     switch (key) {
       case "inicio":
-        return pathname === "/";
+        return pathname === "/" || pathname.startsWith("/investimento");
       case "lista":
         return (pathname === "/lista" && !bought) || pathname.startsWith("/produto");
       case "ambientes":

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, Heart } from "lucide-react";
+import { ArrowRight, ChevronRight, Heart } from "lucide-react";
 import { getCategories, getProducts } from "@/lib/data";
 import { computeByCategory, computeTotals, isCounted, lineEstimate } from "@/lib/metrics";
 import { STATUSES, STATUS_META } from "@/lib/constants";
@@ -70,10 +70,10 @@ export default async function DashboardPage() {
           </div>
         </div>
         <div className="grid grid-cols-2 gap-3">
-          <Kpi label="Valor total estimado" value={money(t.estimatedTotal, { compact: true })} className="col-span-2" big
+          <Kpi href="/investimento?ver=total" label="Valor total estimado" value={money(t.estimatedTotal, { compact: true })} className="col-span-2" big
             hint={t.withoutPrice ? `${t.withoutPrice} ${t.withoutPrice === 1 ? "item ainda sem preço" : "itens ainda sem preço"}` : "todos os itens com preço"} />
-          <Kpi label="Investido" value={money(t.invested, { compact: true })} accent="green" />
-          <Kpi label="Falta investir" value={money(t.remaining, { compact: true })} />
+          <Kpi href="/investimento?ver=investido" label="Investido" value={money(t.invested, { compact: true })} accent="green" />
+          <Kpi href="/investimento?ver=falta" label="Falta investir" value={money(t.remaining, { compact: true })} />
         </div>
       </div>
 
@@ -209,13 +209,18 @@ export default async function DashboardPage() {
   );
 }
 
-function Kpi({ label, value, hint, accent, big, className }: { label: string; value: string; hint?: string; accent?: "green"; big?: boolean; className?: string }) {
+function Kpi({ label, value, hint, accent, big, className, href }: { label: string; value: string; hint?: string; accent?: "green"; big?: boolean; className?: string; href: string }) {
   return (
-    <Card className={cn("flex flex-col justify-between", className)}>
-      <p className="text-[12.5px] font-semibold text-warm-500">{label}</p>
+    <Link href={href} className={cn("group block rounded-[20px] transition-transform active:scale-[0.98]", className)} aria-label={`${label}: ${value}. Ver detalhes`}>
+    <Card className="flex h-full flex-col justify-between transition-shadow group-hover:shadow-lift">
+      <p className="flex items-center justify-between gap-2 text-[12.5px] font-semibold text-warm-500">
+        {label}
+        <ChevronRight className="h-4 w-4 text-rose-400" />
+      </p>
       <p className={cn("tabular mt-1 font-display leading-none tracking-tight", big ? "text-[36px]" : "text-[24px]", accent === "green" ? "text-[#0f7a4a]" : "text-ink")}>{value}</p>
       {hint ? <p className="mt-1.5 text-[12px] text-warm-400">{hint}</p> : null}
     </Card>
+    </Link>
   );
 }
 

@@ -11,6 +11,17 @@ test.describe.serial("fluxo completo", () => {
     await expect(page.getByText("Por ambiente", { exact: true })).toBeVisible();
   });
 
+  test("valores do Início abrem o detalhamento", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("link", { name: /^Falta investir:/ }).click();
+    await page.waitForURL(/\/investimento\?ver=falta/);
+    await expect(page.getByRole("tab", { name: "Falta investir" })).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByText("Por ambiente")).toBeVisible();
+    await expect(page.getByText("Item por item")).toBeVisible();
+    await page.getByRole("tab", { name: "Investido" }).click();
+    await expect(page.getByRole("tab", { name: "Investido" })).toHaveAttribute("aria-selected", "true");
+  });
+
   test("cadastro rápido pelo botão +", async ({ page }) => {
     await page.goto("/lista");
     await page.getByRole("button", { name: "Novo produto" }).click();
