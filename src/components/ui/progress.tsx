@@ -18,11 +18,11 @@ export function ProgressRing({ value, size = 132, stroke = 10, light }: { value:
     <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90" aria-hidden>
       <defs>
         <linearGradient id={gid} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor={light ? "#f9dfd9" : "#d8817a"} />
-          <stop offset="100%" stopColor={light ? "#e6a094" : "#863948"} />
+          <stop offset="0%" stopColor={light ? "#ffffff" : "#ff7aa0"} />
+          <stop offset="100%" stopColor={light ? "#ffc2d5" : "#cc2c61"} />
         </linearGradient>
       </defs>
-      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={light ? "rgb(255 255 255 / 0.14)" : "var(--color-rose-50)"} strokeWidth={stroke} />
+      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={light ? "rgb(255 255 255 / 0.2)" : "var(--color-rose-50)"} strokeWidth={stroke} />
       <circle
         cx={size / 2}
         cy={size / 2}

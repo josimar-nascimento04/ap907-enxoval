@@ -236,7 +236,7 @@ function Stat({ label, value, hint, accent }: { label: string; value: string; hi
   return (
     <div className="rounded-[20px] bg-white p-3.5 shadow-soft ring-1 ring-sand-100 last:col-span-2 sm:last:col-span-1">
       <p className="text-[12px] font-semibold text-warm-500">{label}</p>
-      <p className={cn("tabular mt-0.5 font-display text-[22px] leading-tight", accent ? "text-[#2d6838]" : "text-ink")}>{value}</p>
+      <p className={cn("tabular mt-0.5 font-display text-[22px] leading-tight", accent ? "text-[#0f7a4a]" : "text-ink")}>{value}</p>
       {hint ? <p className="mt-0.5 truncate text-[11.5px] text-warm-400">{hint}</p> : null}
     </div>
   );
@@ -353,7 +353,7 @@ function OfferRow({ o, best, onEdit }: { o: ProductOffer; best: boolean; onEdit:
         </span>
         <span className="mt-0.5 flex items-center gap-1.5">
           {best ? (
-            <span className="shrink-0 rounded-full bg-[#e4f2e5] px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#2d6838]">menor preço</span>
+            <span className="shrink-0 rounded-full bg-[#dcf5e8] px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#0f7a4a]">menor preço</span>
           ) : null}
           <span className="min-w-0 truncate text-[12px] text-warm-400">{o.notes || hostname(o.product_url) || "sem link"}</span>
         </span>
@@ -508,7 +508,7 @@ function DetailsForm({ p, categories }: { p: ProductOverview; categories: Catego
             <MoneyInput id="d-est" value={estimate} onChange={(e) => setEstimate(e.target.value)} />
           </div>
           {p.status === "comprado" ? (
-            <div className="grid grid-cols-1 gap-4 rounded-2xl bg-[#f4f7f3] p-3.5 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 rounded-2xl bg-[#ecf8f1] p-3.5 sm:grid-cols-2">
               <div>
                 <Label htmlFor="d-paid">Valor pago (total)</Label>
                 <MoneyInput id="d-paid" value={paid} onChange={(e) => setPaid(e.target.value)} />

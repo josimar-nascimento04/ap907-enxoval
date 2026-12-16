@@ -32,6 +32,8 @@ export function Sheet({
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const t = setTimeout(() => {
+      // Só foca o campo inicial se a pessoa ainda não começou a usar outro campo
+      if (panel.current?.contains(document.activeElement)) return;
       const el = panel.current?.querySelector<HTMLElement>("[data-autofocus]");
       el?.focus();
     }, 50);

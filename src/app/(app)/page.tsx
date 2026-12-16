@@ -44,7 +44,7 @@ export default async function DashboardPage() {
       <header>
         <p className="text-[11.5px] font-bold uppercase tracking-[0.16em] text-rose-600">{today}</p>
         <h1 className="mt-1 font-display text-[30px] leading-tight tracking-tight text-ink md:text-[44px]">
-          Nosso lar, <span className="text-romance italic">peça por peça</span>
+          Nosso lar, <span className="text-romance">peça por peça</span>
         </h1>
       </header>
 
@@ -65,7 +65,7 @@ export default async function DashboardPage() {
               <span className="tabular">{t.purchased}</span> de <span className="tabular">{t.total}</span> itens comprados
             </p>
             <p className="mt-2 text-[12.5px] leading-relaxed text-rose-100/80">
-              Conta só Sala, Cozinha, Banheiro e Quarto de casal{t.skipped ? `, sem os ${t.skipped} marcados como “não comprar”` : ""}.
+              Conta só {new Intl.ListFormat("pt-BR", { type: "conjunction" }).format(scoped.map((c) => c.name))}{t.skipped ? `, sem os ${t.skipped} marcados como “não comprar”` : ""}.
             </p>
           </div>
         </div>
@@ -78,7 +78,7 @@ export default async function DashboardPage() {
       </div>
 
       {/* Contagens */}
-      <div className="no-scrollbar -mx-4 flex gap-2.5 overflow-x-auto px-4 sm:mx-0 sm:grid sm:grid-cols-5 sm:px-0">
+      <div className="no-scrollbar -mx-4 -my-2 flex gap-2.5 overflow-x-auto px-4 py-2 sm:mx-0 sm:grid sm:grid-cols-5 sm:px-0">
         <CountTile label="Itens" value={t.total} href="/lista" />
         <CountTile label="Comprados" value={t.purchased} dot={STATUS_META.comprado.dot} href="/lista?status=comprado" />
         <CountTile label="Em análise" value={t.inAnalysis} dot={STATUS_META.em_analise.dot} href="/lista?status=em_analise" />
@@ -178,7 +178,7 @@ export default async function DashboardPage() {
         </ListCard>
         <ListCard title="Últimas compras" href="/lista?compra=comprados&ordem=recentes" empty="Nenhuma compra registrada ainda.">
           {purchases.map((p) => (
-            <Row key={p.id} href={`/produto/${p.id}`} title={p.name} sub={shortDate(p.purchased_at)} right={<span className="tabular text-[13.5px] font-bold text-[#2d6838]">{money(p.purchased_price ?? lineEstimate(p))}</span>} lead={<ProductIcon name={p.name} subcategory={p.subcategory_name} categoryIcon={iconOf.get(p.category_id)} size="sm" />} />
+            <Row key={p.id} href={`/produto/${p.id}`} title={p.name} sub={shortDate(p.purchased_at)} right={<span className="tabular text-[13.5px] font-bold text-[#0f7a4a]">{money(p.purchased_price ?? lineEstimate(p))}</span>} lead={<ProductIcon name={p.name} subcategory={p.subcategory_name} categoryIcon={iconOf.get(p.category_id)} size="sm" />} />
           ))}
         </ListCard>
         <ListCard title="Últimos cadastrados" href="/lista?ordem=recentes" empty="Nenhum produto cadastrado.">
@@ -213,7 +213,7 @@ function Kpi({ label, value, hint, accent, big, className }: { label: string; va
   return (
     <Card className={cn("flex flex-col justify-between", className)}>
       <p className="text-[12.5px] font-semibold text-warm-500">{label}</p>
-      <p className={cn("tabular mt-1 font-display leading-none tracking-tight", big ? "text-[36px]" : "text-[24px]", accent === "green" ? "text-[#2d6838]" : "text-ink")}>{value}</p>
+      <p className={cn("tabular mt-1 font-display leading-none tracking-tight", big ? "text-[36px]" : "text-[24px]", accent === "green" ? "text-[#0f7a4a]" : "text-ink")}>{value}</p>
       {hint ? <p className="mt-1.5 text-[12px] text-warm-400">{hint}</p> : null}
     </Card>
   );

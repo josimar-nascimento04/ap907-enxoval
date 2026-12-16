@@ -1,39 +1,39 @@
 @import "tailwindcss";
 
 @theme {
-  /* Base creme com toque rosé: casa, enxoval, aconchego */
-  --color-paper: #fbf5f0;
-  --color-sand-50: #f8eee8;
-  --color-sand-100: #f1e2d9;
-  --color-sand-200: #e7d0c4;
-  --color-beige: #dbc1b1;
-  --color-warm-400: #a08880;
-  --color-warm-500: #7a615b;
-  --color-warm-600: #5a443f;
-  --color-ink: #2b191d;
-  --color-ink-soft: #452a30;
+  /* Base neutra fria, estilo app */
+  --color-paper: #f4f2f6;
+  --color-sand-50: #f0edf3;
+  --color-sand-100: #e8e3ec;
+  --color-sand-200: #dcd5e2;
+  --color-beige: #cfc6d6;
+  --color-warm-400: #938a9e;
+  --color-warm-500: #6a6175;
+  --color-warm-600: #4a4254;
+  --color-ink: #1c1622;
+  --color-ink-soft: #2f2737;
 
-  /* Rosé / terracota (cor principal) */
-  --color-rose-50: #fdf1ee;
-  --color-rose-100: #f9dfd9;
-  --color-rose-200: #f1c0b7;
-  --color-rose-300: #e6a094;
-  --color-rose-400: #d8817a;
-  --color-rose-500: #c3625f;
-  --color-rose-600: #a84b55;
-  --color-rose-700: #863948;
-  --color-wine: #4e2331;
-  --color-gold: #c4924e;
-  --color-gold-soft: #f7e9d2;
-  --color-sage: #5b9465;
+  /* Rosa framboesa (cor principal: casa, amor) */
+  --color-rose-50: #fff0f4;
+  --color-rose-100: #ffdbe6;
+  --color-rose-200: #ffb8cd;
+  --color-rose-300: #ff8fb0;
+  --color-rose-400: #f7668f;
+  --color-rose-500: #e84576;
+  --color-rose-600: #cc2c61;
+  --color-rose-700: #a41f4e;
+  --color-wine: #3a1535;
+  --color-gold: #f0a43a;
+  --color-gold-soft: #fff2dc;
+  --color-sage: #22a06b;
 
-  --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-fraunces), ui-serif, Georgia, serif;
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
 
   --radius-card: 1rem;
-  --shadow-soft: 0 1px 2px rgb(78 35 49 / 0.05), 0 6px 20px -8px rgb(78 35 49 / 0.14);
-  --shadow-lift: 0 2px 6px rgb(78 35 49 / 0.07), 0 18px 40px -14px rgb(78 35 49 / 0.28);
-  --shadow-glow: 0 8px 24px -8px rgb(168 75 85 / 0.55), 0 2px 6px rgb(168 75 85 / 0.25);
+  --shadow-soft: 0 1px 2px rgb(28 22 34 / 0.06), 0 4px 14px -4px rgb(28 22 34 / 0.10);
+  --shadow-lift: 0 4px 10px rgb(28 22 34 / 0.08), 0 20px 40px -16px rgb(58 21 53 / 0.35);
+  --shadow-glow: 0 10px 24px -8px rgb(232 69 118 / 0.6), 0 2px 6px rgb(204 44 97 / 0.3);
 
   --animate-sheet-up: sheet-up 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
   --animate-fade-in: fade-in 160ms ease-out;
@@ -54,15 +54,15 @@
 }
 
 @layer base {
+  .font-display {
+    font-weight: 800;
+    letter-spacing: -0.025em;
+  }
   html {
     -webkit-tap-highlight-color: transparent;
   }
   body {
-    background:
-      radial-gradient(1200px 520px at -10% -10%, rgb(241 192 183 / 0.35), transparent 60%),
-      radial-gradient(900px 480px at 110% -5%, rgb(247 233 210 / 0.6), transparent 60%),
-      var(--color-paper);
-    background-attachment: fixed;
+    background: var(--color-paper);
     color: var(--color-ink);
     font-family: var(--font-sans);
     font-feature-settings: "ss01", "cv11";
@@ -105,22 +105,21 @@
 
 /* Degradês da marca */
 @utility bg-romance {
-  background-image: linear-gradient(135deg, var(--color-rose-400) 0%, var(--color-rose-600) 55%, var(--color-rose-700) 100%);
+  background-image: linear-gradient(135deg, #ff7aa0 0%, var(--color-rose-500) 50%, var(--color-rose-600) 100%);
 }
 
 @utility bg-hero {
   background-image:
-    radial-gradient(120% 90% at 100% 0%, rgb(216 129 122 / 0.55), transparent 55%),
-    radial-gradient(90% 80% at 0% 100%, rgb(196 146 78 / 0.28), transparent 60%),
-    linear-gradient(150deg, #5a2838 0%, #3a1c27 100%);
+    radial-gradient(90% 120% at 100% 0%, rgb(255 143 176 / 0.45), transparent 60%),
+    linear-gradient(135deg, var(--color-rose-500) 0%, var(--color-rose-700) 50%, var(--color-wine) 100%);
 }
 
 @utility bg-blush {
-  background-image: linear-gradient(135deg, var(--color-rose-50) 0%, var(--color-gold-soft) 100%);
+  background-image: linear-gradient(135deg, var(--color-rose-50) 0%, #ffe3ec 100%);
 }
 
 @utility text-romance {
-  background-image: linear-gradient(120deg, var(--color-rose-600), var(--color-gold));
+  background-image: linear-gradient(120deg, var(--color-rose-500), var(--color-rose-700));
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;

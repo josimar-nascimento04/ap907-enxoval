@@ -38,6 +38,7 @@ test.describe.serial("fluxo completo", () => {
 
     const addOffer = async (store: string, price: string, model: string) => {
       await page.getByRole("button", { name: "Link", exact: true }).click();
+      await expect(page.getByRole("dialog").getByLabel("Link do produto", { exact: true })).toBeFocused();
       await page.getByRole("dialog").getByLabel("Loja", { exact: true }).fill(store);
       await page.getByRole("dialog").getByLabel(/^Preço/).fill(price);
       await page.getByRole("dialog").getByLabel("Modelo", { exact: true }).selectOption({ label: model });
@@ -136,6 +137,18 @@ test.describe.serial("fluxo completo", () => {
     await expect(page).toHaveURL(/sub=/);
     await expect(page.getByText(NAME)).toBeVisible();
     await expect(page.getByText("Geladeira", { exact: true })).toHaveCount(0);
+
+    // Toque longo (aqui, clique direito) abre o menu rápido
+    await page.goto("/lista?q=" + encodeURIComponent(NAME));
+    await page.getByRole("link", { name: new RegExp(NAME.replace(/[[\]]/g, "\\$&")) }).click({ button: "right" });
+    await page.getByRole("dialog").getByRole("button", { name: "Mudar prioridade" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: /Alta/ }).click();
+    await expect(page.getByText(`${NAME}: prioridade alta`)).toBeVisible();
+    await expect(page.getByRole("button", { name: /Prioridade: Alta/ })).toBeVisible();
+    await page.getByRole("link", { name: new RegExp(NAME.replace(/[[\]]/g, "\\$&")) }).click({ button: "right" });
+    await page.getByRole("dialog").getByRole("button", { name: "Selecionar vários" }).click();
+    await expect(page.getByText("1 selecionado")).toBeVisible();
+    await page.getByRole("button", { name: "Cancelar" }).click();
 
     // Seleção em massa
     await page.goto("/lista?q=" + encodeURIComponent(NAME));

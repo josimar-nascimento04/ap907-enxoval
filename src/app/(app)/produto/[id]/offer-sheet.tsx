@@ -155,7 +155,7 @@ function OfferSheetInner({ open, onClose, productId, models, offer, defaultModel
           {reading ? <p className="mt-1.5 text-[12.5px] text-warm-500">Lendo a página da loja…</p> : null}
           {readInfo && !reading ? (
             <p className="mt-1.5 flex items-start gap-1.5 text-[12.5px] text-warm-600">
-              <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#c9a66b]" />
+              <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-500" />
               {readInfo}
             </p>
           ) : null}

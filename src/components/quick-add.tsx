@@ -121,7 +121,7 @@ function QuickAddInner({ open, onClose, categories, defaultCategoryId }: QuickAd
 
         <div>
           <Label>Ambiente</Label>
-          <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5 sm:mx-0 sm:flex-wrap sm:px-0">
+          <div className="no-scrollbar -mx-5 -my-1.5 flex gap-2 overflow-x-auto px-5 py-1.5 sm:mx-0 sm:flex-wrap sm:px-0">
             {categories.map((c) => (
               <button
                 type="button"

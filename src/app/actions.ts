@@ -171,6 +171,19 @@ export async function bulkUpdateProducts(
   }
 }
 
+export async function bulkDeleteProducts(ids: string[]): Promise<ActionResult<{ count: number }>> {
+  try {
+    const { supabase, homeId } = await ctx();
+    const list = z.array(uuid).min(1, "Selecione ao menos um produto").max(500).parse(ids);
+    const { error, count } = await supabase.from("products").delete({ count: "exact" }).in("id", list).eq("home_id", homeId);
+    if (error) throw new Error(error.message);
+    refresh();
+    return { ok: true, data: { count: count ?? list.length } };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
 export async function deleteProduct(id: string, opts?: { redirectTo?: string }): Promise<ActionResult> {
   try {
     const { supabase, homeId } = await ctx();

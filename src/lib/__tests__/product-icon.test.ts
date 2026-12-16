@@ -20,3 +20,13 @@ describe("iconFor", () => {
     expect(iconFor("Coisa nova")).toBe(Package);
   });
 });
+
+describe("iconFor: área de serviço", () => {
+  it("separa escovas de limpeza do porta-escova", async () => {
+    const { Brush, Droplets, Shirt } = await import("lucide-react");
+    expect(iconFor("Escovas de limpeza")).toBe(Brush);
+    expect(iconFor("Porta-escova de dentes")).toBe(Droplets);
+    expect(iconFor("Escova de lavar roupa")).toBe(Shirt);
+    expect(iconFor("Panos de chão")).toBe(Brush);
+  });
+});

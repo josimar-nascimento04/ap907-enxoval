@@ -3,9 +3,11 @@
 import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
 import { useSearchParams } from "next/navigation";
-import { ArrowDownUp, Check, CheckSquare, Link2, Search, SlidersHorizontal, X } from "lucide-react";
+import { ArrowDownUp, Check, CheckSquare, Link2, Search, SlidersHorizontal, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
-import { bulkUpdateProducts } from "@/app/actions";
+import { bulkDeleteProducts, bulkUpdateProducts } from "@/app/actions";
+import { ConfirmSheet } from "@/components/ui/confirm";
+import { ItemMenu, useLongPress } from "./item-menu";
 import { PRIORITIES, PRIORITY_META, STATUSES, STATUS_META } from "@/lib/constants";
 import type { CategoryWithSubs, ProductOverview, ProductPriority, ProductStatus } from "@/lib/types";
 import { lineEstimate } from "@/lib/metrics";
@@ -59,6 +61,7 @@ export function ListView({ products, categories }: { products: ProductOverview[]
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [selecting, setSelecting] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [menuFor, setMenuFor] = useState<ProductOverview | null>(null);
 
   const catById = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
   const currentCat = cat ? catById.get(cat) : undefined;
@@ -154,6 +157,7 @@ export function ListView({ products, categories }: { products: ProductOverview[]
           <h1 className="mt-1 truncate font-display text-[32px] leading-tight tracking-tight text-ink md:text-[40px]">{title}</h1>
           <p className="tabular mt-0.5 text-[13px] text-warm-500">
             {filtered.length} {filtered.length === 1 ? "item" : "itens"}
+            <span className="text-warm-400"> · segure um item para ações rápidas</span>
           </p>
         </div>
         <Button
@@ -167,7 +171,7 @@ export function ListView({ products, categories }: { products: ProductOverview[]
         </Button>
       </header>
 
-      <div className="sticky top-14 z-30 -mx-4 space-y-2.5 bg-paper/90 px-4 pb-3 pt-2 backdrop-blur-xl sm:-mx-6 sm:px-6 md:static md:mx-0 md:bg-transparent md:px-0 md:backdrop-blur-none">
+      <div className="sticky top-14 z-30 -mx-4 space-y-3 bg-paper/90 px-4 pb-3 pt-2 backdrop-blur-xl sm:-mx-6 sm:px-6 md:static md:mx-0 md:bg-transparent md:px-0 md:backdrop-blur-none">
         <div className="flex gap-2">
           <div className="relative flex-1">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-rose-400" />
@@ -199,7 +203,7 @@ export function ListView({ products, categories }: { products: ProductOverview[]
           </button>
         </div>
 
-        <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+        <div className="no-scrollbar -mx-4 -my-1.5 flex gap-2 overflow-x-auto px-4 py-1.5 sm:mx-0 sm:px-0">
           <Chip active={!cat} onClick={() => set({ ambiente: null, sub: null })}>
             Todos
           </Chip>
@@ -213,7 +217,7 @@ export function ListView({ products, categories }: { products: ProductOverview[]
         </div>
 
         {currentCat && currentCat.subcategories.length ? (
-          <div className="no-scrollbar -mx-4 flex gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:px-0" aria-label="Subcategorias">
+          <div className="no-scrollbar -mx-4 -my-1 flex gap-1.5 overflow-x-auto px-4 py-1 sm:mx-0 sm:px-0" aria-label="Subcategorias">
             <SubChip active={!sub} onClick={() => set({ sub: null })}>
               Todas
             </SubChip>
@@ -276,6 +280,7 @@ export function ListView({ products, categories }: { products: ProductOverview[]
                       selecting={selecting}
                       selected={selected.has(p.id)}
                       onToggle={() => toggle(p.id)}
+                      onLongPress={() => (selecting ? toggle(p.id) : setMenuFor(p))}
                     />
                   ))}
                 </ul>
@@ -284,6 +289,16 @@ export function ListView({ products, categories }: { products: ProductOverview[]
           })}
         </div>
       )}
+
+      <ItemMenu
+        product={menuFor}
+        onClose={() => setMenuFor(null)}
+        onSelectMany={(id) => {
+          setMenuFor(null);
+          setSelecting(true);
+          setSelected(new Set([id]));
+        }}
+      />
 
       {selecting ? (
         <BulkBar
@@ -353,7 +368,7 @@ export function ListView({ products, categories }: { products: ProductOverview[]
 }
 
 function BulkBar({ ids, visibleIds, onSelectAll, onDone }: { ids: string[]; visibleIds: string[]; onSelectAll: () => void; onDone: () => void }) {
-  const [sheet, setSheet] = useState<"priority" | "status" | null>(null);
+  const [sheet, setSheet] = useState<"priority" | "status" | "delete" | null>(null);
   const [pending, start] = useTransition();
   const allVisible = visibleIds.length > 0 && visibleIds.every((id) => ids.includes(id));
 
@@ -380,7 +395,7 @@ function BulkBar({ ids, visibleIds, onSelectAll, onDone }: { ids: string[]; visi
               {allVisible ? "Desmarcar todos" : `Selecionar todos (${visibleIds.length})`}
             </button>
           </div>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-[1fr_1fr_auto] gap-2">
             <button
               disabled={!ids.length || pending}
               onClick={() => setSheet("priority")}
@@ -395,9 +410,30 @@ function BulkBar({ ids, visibleIds, onSelectAll, onDone }: { ids: string[]; visi
             >
               Mudar status
             </button>
+            <button
+              disabled={!ids.length || pending}
+              onClick={() => setSheet("delete")}
+              aria-label="Excluir selecionados"
+              className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/12 ring-1 ring-white/15 transition-colors hover:bg-white/20 disabled:opacity-40"
+            >
+              <Trash2 className="h-[18px] w-[18px]" />
+            </button>
           </div>
         </div>
       </div>
+      <ConfirmSheet
+        open={sheet === "delete"}
+        onClose={() => setSheet(null)}
+        title={`Excluir ${ids.length} ${ids.length === 1 ? "item" : "itens"}?`}
+        description="Os produtos e as opções de compra deles serão apagados. Não dá para desfazer."
+        onConfirm={async () => {
+          const res = await bulkDeleteProducts(ids);
+          setSheet(null);
+          if (!res.ok) return void toast.error(res.error);
+          toast.success(`${ids.length} ${ids.length === 1 ? "item excluído" : "itens excluídos"}`);
+          onDone();
+        }}
+      />
       <Sheet open={sheet === "priority"} onClose={() => setSheet(null)} title="Prioridade" description={`${ids.length} ${ids.length === 1 ? "item" : "itens"}`} size="sm">
         <PriorityOptions current={null} onPick={(p) => apply({ priority: p })} />
       </Sheet>
@@ -467,6 +503,7 @@ function ProductCard({
   selecting,
   selected,
   onToggle,
+  onLongPress,
 }: {
   p: ProductOverview;
   categoryIcon: string | null;
@@ -475,7 +512,9 @@ function ProductCard({
   selecting: boolean;
   selected: boolean;
   onToggle: () => void;
+  onLongPress: () => void;
 }) {
+  const press = useLongPress(onLongPress);
   const est = lineEstimate(p);
   const bought = p.status === "comprado";
   const skipped = p.status === "nao_comprar";
@@ -511,7 +550,7 @@ function ProductCard({
           </div>
           <div className="shrink-0 pt-0.5 text-right">
             {bought && p.purchased_price != null ? (
-              <span className="tabular text-[14.5px] font-bold text-[#2d6838]">{money(p.purchased_price)}</span>
+              <span className="tabular text-[14.5px] font-bold text-[#0f7a4a]">{money(p.purchased_price)}</span>
             ) : est != null ? (
               <span className="tabular text-[14.5px] font-bold text-ink">{money(est)}</span>
             ) : (
@@ -550,7 +589,7 @@ function ProductCard({
   );
 
   const cls = cn(
-    "group flex w-full items-start gap-3 rounded-[20px] bg-white p-3.5 text-left shadow-soft ring-1 transition-all hover:shadow-lift active:scale-[0.99]",
+    "group flex w-full select-none items-start gap-3 rounded-[20px] [-webkit-touch-callout:none] bg-white p-3.5 text-left shadow-soft ring-1 transition-all hover:shadow-lift active:scale-[0.99]",
     selected ? "ring-2 ring-rose-400" : "ring-sand-100",
     skipped && !selecting && "opacity-70",
   );
@@ -558,11 +597,11 @@ function ProductCard({
   return (
     <li>
       {selecting ? (
-        <button type="button" onClick={onToggle} aria-pressed={selected} aria-label={`Selecionar ${p.name}`} className={cls}>
+        <button type="button" onClick={onToggle} aria-pressed={selected} aria-label={`Selecionar ${p.name}`} className={cls} {...press}>
           {body}
         </button>
       ) : (
-        <Link href={`/produto/${p.id}`} className={cls}>
+        <Link href={`/produto/${p.id}`} className={cls} {...press}>
           {body}
         </Link>
       )}

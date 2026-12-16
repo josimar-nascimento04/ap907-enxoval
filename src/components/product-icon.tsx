@@ -77,8 +77,8 @@ const RULES: [RegExp, LucideIcon][] = [
   [/avental|luva|pano de prato|panos de prato/, ChefHat],
   [/colher|espatula|utensilio|concha|ralador|descascador|abridor|espremedor|peneira|escorredor|tabua de corte|copo medidor/, Utensils],
   [/maquina de lavar|lavadora|lava e seca/, WashingMachine],
-  [/ferro de passar|tabua de passar|varal|prendedor|cabide|cesto de roupa/, Shirt],
-  [/aspirador|vassoura|rodo|mop|balde|desentupidor|escova sanitaria/, Brush],
+  [/ferro de passar|tabua de passar|varal|prendedor|cabide|cesto de roupa|cesto para roupa|lavar roupa/, Shirt],
+  [/aspirador|vassoura|rodo|mop|balde|desentupidor|(?<!porta-)escova|pano de chao|panos de chao|flanela/, Brush],
   [/lixeira|lixo/, Trash2],
   [/ar-?condicionado|split/, AirVent],
   [/ventilador/, Fan],
@@ -119,6 +119,7 @@ const BY_CATEGORY: Record<string, LucideIcon> = {
   "cooking-pot": CookingPot,
   bath: Bath,
   "bed-double": BedDouble,
+  "washing-machine": WashingMachine,
 };
 
 function norm(s: string) {

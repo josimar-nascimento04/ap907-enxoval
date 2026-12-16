@@ -7,7 +7,7 @@ Feito com Next.js 16 (App Router, Server Actions), TypeScript, Tailwind CSS 4, L
 ## Funcionalidades
 
 - **Início**: progresso, contagem por status, valor total estimado, investido e falta investir, itens por status, gastos por ambiente, estimado × investido, prioritários pendentes, últimas compras e últimos cadastrados. Tudo calculado dos dados reais.
-- **Lista**: cards com ícone de cada produto, busca, filtros (ambiente, subcategoria, status, prioridade, comprados/não comprados) e ordenação. Agrupa por ambiente ou por subcategoria. Status e prioridade mudam direto no card, e o modo **Selecionar** muda prioridade ou status de vários itens de uma vez (inclusive um grupo inteiro). Filtros ficam na URL.
+- **Lista**: cards com ícone de cada produto, busca, filtros (ambiente, subcategoria, status, prioridade, comprados/não comprados) e ordenação. Agrupa por ambiente ou por subcategoria. Status e prioridade mudam direto no card, e o modo **Selecionar** muda prioridade, status ou exclui vários itens de uma vez (inclusive um grupo inteiro). Segurar um item (ou clicar com o botão direito) abre um menu rápido. Filtros ficam na URL.
 - **Produto**: o status da compra fica no fim da tela; ao marcar como comprado, o app volta para a lista. Detalhes editáveis, modelos (marca + modelo) com os links de cada um, menor preço em destaque, opção escolhida (★), abrir o link na loja, registro de compra (valor pago e data).
 - **Leitura de link**: ao colar uma URL, o servidor lê a página e sugere loja, marca, modelo e preço (Schema.org `Product`, meta tags ou título). Lojas que bloqueiam leitura automática caem para "só a loja".
 - **Ambientes**: progresso e valores por ambiente, criar/editar/excluir ambientes e subcategorias, e marcar um ambiente como fora do escopo (não entra nos indicadores).
@@ -29,7 +29,7 @@ Migrações em [`supabase/migrations`](supabase/migrations):
 - `categories` (ambientes, com `in_scope`) e `subcategories`.
 - `products` → `product_models` (marca/modelo) → `product_offers` (loja, URL, preço, observação, favorita).
 - View `product_overview` com o preço de referência; funções `claim_home()` e `set_favorite_offer()`.
-- `20261216131000_seed_base.sql` cria a casa, os 4 ambientes (Sala, Cozinha, Banheiro, Quarto de casal), as subcategorias e a lista base de 132 itens.
+- `20261216131000_seed_base.sql` cria a casa, os 4 ambientes (Sala, Cozinha, Banheiro, Quarto de casal, Área de serviço), as subcategorias e a lista base de 132 itens.
 
 Para aplicar num projeto novo: `supabase link` e `supabase db push`, ou cole os arquivos em ordem no SQL Editor.
 

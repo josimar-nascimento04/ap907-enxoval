@@ -21,10 +21,16 @@ const NAV: NavItem[] = [
 const QuickAddCtx = createContext<(categoryId?: string | null) => void>(() => {});
 export const useQuickAdd = () => useContext(QuickAddCtx);
 
-export function BrandMark({ className }: { className?: string }) {
+export function BrandMark({ className, light }: { className?: string; light?: boolean }) {
   return (
-    <span className={cn("relative flex h-10 w-10 items-center justify-center rounded-[14px] bg-romance text-white shadow-glow", className)}>
-      <Heart className="h-[18px] w-[18px] fill-white/90" strokeWidth={0} />
+    <span
+      className={cn(
+        "relative flex h-10 w-10 items-center justify-center rounded-[14px]",
+        light ? "bg-white text-rose-500 shadow-soft" : "bg-romance text-white shadow-glow",
+        className,
+      )}
+    >
+      <Heart className={cn("h-[18px] w-[18px]", light ? "fill-rose-500" : "fill-white")} strokeWidth={0} />
     </span>
   );
 }
@@ -61,17 +67,17 @@ export function AppShell({ children, categories }: { children: ReactNode; catego
   return (
     <QuickAddCtx.Provider value={openQuickAdd}>
       {/* Cabeçalho (celular) */}
-      <header className="sticky top-0 z-40 border-b border-rose-100/70 bg-paper/85 pt-[env(safe-area-inset-top)] backdrop-blur-xl md:hidden">
+      <header className="sticky top-0 z-40 bg-hero pt-[env(safe-area-inset-top)] text-white shadow-lift md:hidden">
         <div className="flex h-14 items-center justify-between px-4">
           <Link href="/" className="flex items-center gap-2.5">
-            <BrandMark className="h-9 w-9 rounded-xl" />
+            <BrandMark light className="h-9 w-9 rounded-xl" />
             <span className="leading-none">
-              <span className="block font-display text-[20px] tracking-tight text-ink">AP907</span>
-              <span className="mt-0.5 block text-[10.5px] font-semibold uppercase tracking-[0.16em] text-rose-600">Meu enxoval</span>
+              <span className="block font-display text-[19px] tracking-tight text-white">AP907</span>
+              <span className="mt-0.5 block text-[10.5px] font-bold uppercase tracking-[0.16em] text-rose-100">Meu enxoval</span>
             </span>
           </Link>
           <form action={signOut}>
-            <button className="flex h-10 w-10 items-center justify-center rounded-xl text-warm-500 transition-colors hover:bg-rose-50 hover:text-rose-700" aria-label="Sair">
+            <button className="flex h-10 w-10 items-center justify-center rounded-xl text-white/85 transition-colors hover:bg-white/15 hover:text-white" aria-label="Sair">
               <LogOut className="h-5 w-5" strokeWidth={1.7} />
             </button>
           </form>
@@ -123,7 +129,7 @@ export function AppShell({ children, categories }: { children: ReactNode; catego
 
       {/* Menu inferior (celular): 2 abas, botão +, 2 abas — o + fica exatamente no centro */}
       <nav className="fixed inset-x-0 bottom-0 z-40 md:hidden" aria-label="Navegação">
-        <div className="relative border-t border-rose-100/80 bg-paper/90 pb-safe shadow-[0_-8px_24px_-12px_rgb(78_35_49/0.18)] backdrop-blur-xl">
+        <div className="relative border-t border-sand-100 bg-white/95 pb-safe shadow-[0_-6px_20px_-12px_rgb(28_22_34/0.2)] backdrop-blur-xl">
           <div className="mx-auto grid h-16 max-w-md grid-cols-5 items-center">
             {NAV.slice(0, 2).map((n) => (
               <TabLink key={n.key} item={n} active={isActive(n.key)} />
@@ -132,7 +138,7 @@ export function AppShell({ children, categories }: { children: ReactNode; catego
               <button
                 onClick={() => openQuickAdd()}
                 aria-label="Novo produto"
-                className="flex h-[52px] w-[52px] -translate-y-3 items-center justify-center rounded-full bg-romance text-white shadow-glow ring-[5px] ring-paper transition-transform active:scale-90"
+                className="flex h-[52px] w-[52px] -translate-y-3 items-center justify-center rounded-full bg-romance text-white shadow-glow ring-[5px] ring-white transition-transform active:scale-90"
               >
                 <Plus className="h-6 w-6" strokeWidth={2.4} />
               </button>
